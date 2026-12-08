@@ -1,0 +1,169 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "provider",
+  "api_key",
+  "cb1",
+  "model_light",
+  "model_heavy",
+  "bud_sb",
+  "monthly_cap_inr",
+  "alert_pct",
+  "usd_inr",
+  "cb2",
+  "light_input_usd_per_mtok",
+  "light_output_usd_per_mtok",
+  "heavy_input_usd_per_mtok",
+  "heavy_output_usd_per_mtok",
+  "use_sb",
+  "month_spend_inr",
+  "alert_sent_for"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enable AI Agents",
+   "default": "0",
+   "description": "Off: everything runs on rules and manual entry. On: extraction and coding suggestions use the AI provider within the budget below."
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Select",
+   "label": "Provider",
+   "options": "Anthropic",
+   "default": "Anthropic"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "API Key"
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "model_light",
+   "fieldtype": "Data",
+   "label": "Model for Extraction / Classification",
+   "default": "claude-haiku-4-5"
+  },
+  {
+   "fieldname": "model_heavy",
+   "fieldtype": "Data",
+   "label": "Model for Exceptions / Drafting",
+   "default": "claude-sonnet-4-5"
+  },
+  {
+   "fieldname": "bud_sb",
+   "fieldtype": "Section Break",
+   "label": "Budget"
+  },
+  {
+   "fieldname": "monthly_cap_inr",
+   "fieldtype": "Currency",
+   "label": "Monthly Spend Cap (₹)",
+   "default": "1000"
+  },
+  {
+   "fieldname": "alert_pct",
+   "fieldtype": "Percent",
+   "label": "Alert Vertical Head at (% of cap)",
+   "default": "80"
+  },
+  {
+   "fieldname": "usd_inr",
+   "fieldtype": "Float",
+   "label": "USD to INR Rate",
+   "default": "88"
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "light_input_usd_per_mtok",
+   "fieldtype": "Float",
+   "label": "Light Model: Input USD per Million Tokens",
+   "description": "Enter from the provider's current price list."
+  },
+  {
+   "fieldname": "light_output_usd_per_mtok",
+   "fieldtype": "Float",
+   "label": "Light Model: Output USD per Million Tokens"
+  },
+  {
+   "fieldname": "heavy_input_usd_per_mtok",
+   "fieldtype": "Float",
+   "label": "Heavy Model: Input USD per Million Tokens"
+  },
+  {
+   "fieldname": "heavy_output_usd_per_mtok",
+   "fieldtype": "Float",
+   "label": "Heavy Model: Output USD per Million Tokens"
+  },
+  {
+   "fieldname": "use_sb",
+   "fieldtype": "Section Break",
+   "label": "This Month"
+  },
+  {
+   "fieldname": "month_spend_inr",
+   "fieldtype": "Currency",
+   "label": "Spend This Month (₹)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "alert_sent_for",
+   "fieldtype": "Data",
+   "label": "Alert Sent For Month",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO AI Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Vertical Head",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Project Owner",
+   "read": 1
+  },
+  {
+   "role": "Junior Accountant",
+   "read": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "issingle": 1
+}

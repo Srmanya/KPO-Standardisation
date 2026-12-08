@@ -1,0 +1,213 @@
+"""End to end tests. Run:
+bench --site <site> set-config allow_tests true
+bench --site <site> run-tests --module contetra_kpo.kpo.tests.test_kpo
+Requires demo data: bench --site <site> execute contetra_kpo.kpo.demo.create_demo
+"""
+import io
+
+import frappe
+try:
+	from frappe.tests import IntegrationTestCase as FrappeTestCase
+except ImportError:  # version 15
+	from frappe.tests.utils import FrappeTestCase
+from frappe.utils import add_days, nowdate
+
+from contetra_kpo.kpo import gst
+from contetra_kpo.kpo.gst_reco import match as gst_match
+
+
+def as_user(u):
+	frappe.set_user(u)
+	frappe.flags.pop("kpo_cache", None)
+
+
+class TestGST(FrappeTestCase):
+	def test_gstin_checksum(self):
+		g = gst.make_gstin("27", "AAACA1234A")
+		self.assertTrue(gst.is_valid_gstin(g))
+		bad = g[:-1] + ("A" if g[-1] != "A" else "B")
+		self.assertFalse(gst.is_valid_gstin(bad))
+		self.assertFalse(gst.is_valid_gstin("27AAACA1234A1Z"))
+
+	def test_invoice_normalisation(self):
+		n = gst.normalise_invoice_no
+		self.assertEqual(n("SGP/0101"), n("sgp-101"))
+		self.assertEqual(n("INV 00045"), "INV45")
+		self.assertNotEqual(n("A/101"), n("A/1010"))
+
+	def test_2b_matching(self):
+		g1 = gst.make_gstin("27", "AABFS1111C")
+		twob = [
+			{"gstin": g1, "name": "S", "invoice_no": "S/1", "invoice_date": None, "taxable": 100, "tax": 18},
+			{"gstin": g1, "name": "S", "invoice_no": "X-9", "invoice_date": None, "taxable": 200, "tax": 36},
+			{"gstin": g1, "name": "S", "invoice_no": "ONLY2B", "invoice_date": None, "taxable": 50, "tax": 9},
+		]
+		books = [
+			{"gstin": g1, "name": "S", "invoice_no": "S-01", "invoice_date": None, "taxable": 100, "tax": 18},
+			{"gstin": g1, "name": "S", "invoice_no": "X9-A", "invoice_date": None, "taxable": 200, "tax": 36},
+			{"gstin": g1, "name": "S", "invoice_no": "ONLYBOOKS", "invoice_date": None, "taxable": 70, "tax": 12.6},
+		]
+		res = {r["invoice_no"]: r["status"] for r in gst_match(twob, books)}
+		self.assertEqual(res["S/1"], "Matched")
+		self.assertEqual(res["X-9"], "Probable Match")
+		self.assertEqual(res["ONLY2B"], "Missing in Books")
+		self.assertEqual(res["ONLYBOOKS"], "Missing in 2B")
+
+
+class TestWorkflow(FrappeTestCase):
+	def setUp(self):
+		as_user("Administrator")
+
+	def tearDown(self):
+		as_user("Administrator")
+
+	def _new(self, user="ja1@contetra.test", **kw):
+		as_user(user)
+		party = frappe.db.get_value("KPO Party", {"client": "ACME", "party_name": "Shree Ganesh Packaging"})
+		doc = {
+			"doctype": "KPO Packet",
+			"client": "ACME",
+			"packet_type": "Purchase Invoice",
+			"party": party,
+			"document_no": frappe.generate_hash(length=8),
+			"document_date": add_days(nowdate(), -2),
+			"items": [{"description": "Boxes", "taxable_value": 1000, "gst_rate": 18}],
+			"document_total": 1180,
+		}
+		doc.update(kw)
+		return frappe.get_doc(doc).insert()
+
+	def test_engine_builds_balanced_journal(self):
+		p = self._new()
+		self.assertEqual(p.status, "Checked")
+		self.assertEqual(p.cgst_total, 90)
+		self.assertEqual(p.total_debit, p.total_credit)
+		self.assertEqual(p.items[0].coding_source, "Party default")
+
+	def test_maker_cannot_approve_own_work(self):
+		p = self._new(user="po1@contetra.test")
+		p.submit_for_review()
+		self.assertRaises(frappe.PermissionError, p.approve)
+
+	def test_junior_cannot_approve(self):
+		p = self._new()
+		p.submit_for_review()
+		as_user("ja2@contetra.test")
+		p.reload()
+		self.assertRaises(frappe.PermissionError, p.approve)
+
+	def test_locked_after_submit(self):
+		p = self._new()
+		p.submit_for_review()
+		p.reload()
+		p.narration = "edit after submit"
+		self.assertRaises(frappe.ValidationError, p.save)
+
+	def test_errors_block_submit_until_override(self):
+		p = self._new(document_total=5000)
+		self.assertEqual(p.status, "Exceptions")
+		self.assertRaises(frappe.ValidationError, p.submit_for_review)
+		as_user("po1@contetra.test")
+		p.reload()
+		for c in p.checks:
+			if c.severity == "Error":
+				c.overridden = 1
+				c.override_note = "Client confirmed freight added on invoice"
+		p.save()
+		self.assertEqual(p.error_count, 0)
+
+	def test_junior_cannot_override(self):
+		p = self._new(document_total=5000)
+		for c in p.checks:
+			if c.severity == "Error":
+				c.overridden = 1
+				c.override_note = "x"
+		self.assertRaises(frappe.ValidationError, p.save)
+
+	def test_client_isolation(self):
+		# ja2 is only on BLUE
+		as_user("ja2@contetra.test")
+		clients = {p.client for p in frappe.get_list("KPO Packet", fields=["client"], limit=500)}
+		self.assertEqual(clients, {"BLUE"})
+		acme = frappe.get_all("KPO Packet", filters={"client": "ACME"}, pluck="name", limit=1)[0]
+		self.assertFalse(frappe.has_permission("KPO Packet", doc=acme))
+
+	def test_learning(self):
+		frappe.db.set_value("KPO Client", "ACME", "learn_after", 2)
+		party = frappe.db.get_value("KPO Party", {"client": "ACME", "party_name": "Deccan Agro Traders"})
+		ledger = frappe.db.get_value("KPO Ledger", {"client": "ACME", "ledger_name": "Packing Material"})
+		frappe.db.delete("KPO Coding Rule", {"client": "ACME", "party": party})
+		for _ in range(2):
+			p = self._new(party=party, items=[{"description": "Bags", "taxable_value": 1000, "gst_rate": 18, "ledger": ledger}], document_total=1180)
+			p.submit_for_review()
+			as_user("po1@contetra.test")
+			p.reload()
+			p.approve()
+		p = self._new(party=party, items=[{"description": "Bags", "taxable_value": 500, "gst_rate": 18}], document_total=590)
+		self.assertEqual(p.items[0].ledger, ledger)
+		self.assertIn("Learned", p.items[0].coding_source)
+		frappe.db.set_value("KPO Client", "ACME", "learn_after", 3)
+
+
+class TestExport(FrappeTestCase):
+	def test_export_batch_and_template(self):
+		as_user("Administrator")
+		from contetra_kpo.contetra_kpo.doctype.kpo_export_template.kpo_export_template import preview, save_from_designer
+
+		name = save_from_designer(
+			"Test ACME Tally",
+			{"erp_system": "Tally Prime", "packet_type": "All Packet Types", "row_level": "Journal Line", "file_format": "xlsx", "date_format": "dd-mm-yyyy", "include_header": 1},
+			[
+				{"source_field": "posting_date", "column_header": "Date"},
+				{"source_field": "__fixed__", "column_header": "Voucher Type", "fixed_value": "Journal"},
+				{"source_field": "line_ledger", "column_header": "Ledger"},
+				{"source_field": "line_signed_amount", "column_header": "Amount", "transform": "Negate"},
+			],
+		)
+		pv = preview(name, client="ACME")
+		self.assertEqual(pv["header"], ["Date", "Voucher Type", "Ledger", "Amount"])
+		self.assertTrue(pv["rows"])
+		self.assertEqual(pv["rows"][0][1], "Journal")
+
+		# a row level change that drops line fields must be refused
+		t = frappe.get_doc("KPO Export Template", name)
+		t.row_level = "Document"
+		self.assertRaises(frappe.ValidationError, t.save)
+
+		as_user("ja1@contetra.test")
+		approved = frappe.get_all("KPO Packet", filters={"client": "ACME", "status": "Approved", "packet_type": "Purchase Invoice"}, pluck="name")
+		if not approved:
+			return
+		b = frappe.get_doc(
+			{"doctype": "KPO Export Batch", "client": "ACME", "template": name, "packet_type": "Purchase Invoice",
+			 "from_date": add_days(nowdate(), -90), "to_date": nowdate()}
+		).insert()
+		url = b.generate()
+		b.reload()
+		self.assertEqual(b.status, "Generated")
+		self.assertEqual(b.packet_count, len(approved))
+		self.assertEqual(frappe.db.get_value("KPO Packet", approved[0], "status"), "Exported")
+		from openpyxl import load_workbook
+
+		content = frappe.get_doc("File", {"file_url": url}).get_content()
+		ws = load_workbook(io.BytesIO(content)).active
+		self.assertEqual([c.value for c in ws[1]], ["Date", "Voucher Type", "Ledger", "Amount"])
+		# exported packets cannot be picked again
+		b2 = frappe.get_doc(
+			{"doctype": "KPO Export Batch", "client": "ACME", "template": name, "packet_type": "Purchase Invoice",
+			 "from_date": add_days(nowdate(), -90), "to_date": nowdate()}
+		).insert()
+		self.assertRaises(frappe.ValidationError, b2.generate)
+		as_user("vh@contetra.test")
+		b.reload()
+		b.cancel_batch()
+		self.assertEqual(frappe.db.get_value("KPO Packet", approved[0], "status"), "Approved")
+		as_user("Administrator")
+
+
+class TestAI(FrappeTestCase):
+	def test_ai_off_by_default(self):
+		from contetra_kpo.kpo import ai
+
+		self.assertFalse(ai.is_enabled())
+		self.assertRaises(ai.AIDisabled, ai.call, "x", "s", "u")

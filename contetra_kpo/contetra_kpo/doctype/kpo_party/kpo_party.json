@@ -1,0 +1,176 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "client",
+  "party_type",
+  "party_name",
+  "party_code",
+  "cb1",
+  "gstin",
+  "pan",
+  "state_code",
+  "acc_sb",
+  "party_ledger",
+  "default_ledger",
+  "cb2",
+  "tds_section",
+  "msme_registered",
+  "credit_days"
+ ],
+ "fields": [
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "KPO Client",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "party_type",
+   "fieldtype": "Select",
+   "label": "Party Type",
+   "options": "Supplier\nCustomer\nEmployee",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "party_name",
+   "fieldtype": "Data",
+   "label": "Party Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "party_code",
+   "fieldtype": "Data",
+   "label": "Party Code"
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gstin",
+   "fieldtype": "Data",
+   "label": "GSTIN"
+  },
+  {
+   "fieldname": "pan",
+   "fieldtype": "Data",
+   "label": "PAN"
+  },
+  {
+   "fieldname": "state_code",
+   "fieldtype": "Data",
+   "label": "State Code",
+   "description": "Filled from GSTIN when available."
+  },
+  {
+   "fieldname": "acc_sb",
+   "fieldtype": "Section Break",
+   "label": "Accounting"
+  },
+  {
+   "fieldname": "party_ledger",
+   "fieldtype": "Link",
+   "label": "Party Ledger (Payable / Receivable)",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "default_ledger",
+   "fieldtype": "Link",
+   "label": "Default Expense / Income Ledger",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tds_section",
+   "fieldtype": "Link",
+   "label": "TDS Section",
+   "options": "KPO TDS Section"
+  },
+  {
+   "fieldname": "msme_registered",
+   "fieldtype": "Check",
+   "label": "MSME Registered"
+  },
+  {
+   "fieldname": "credit_days",
+   "fieldtype": "Int",
+   "label": "Credit Days"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Party",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Vertical Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Project Owner",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Junior Accountant",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "title_field": "party_name",
+ "search_fields": "party_name,gstin,client",
+ "show_title_field_in_link": 1,
+ "autoname": "hash",
+ "naming_rule": "Random"
+}

@@ -1,0 +1,327 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "client_name",
+  "client_code",
+  "erp_system",
+  "status",
+  "cb1",
+  "gstin",
+  "state_code",
+  "pan",
+  "books_locked_till",
+  "team_sb",
+  "project_owner",
+  "vertical_head",
+  "team",
+  "ledgers_sb",
+  "input_cgst_ledger",
+  "input_sgst_ledger",
+  "input_igst_ledger",
+  "cb2",
+  "output_cgst_ledger",
+  "output_sgst_ledger",
+  "output_igst_ledger",
+  "cb3",
+  "tds_payable_ledger",
+  "round_off_ledger",
+  "employee_payable_ledger",
+  "sla_sb",
+  "sla_purchase_days",
+  "sla_sales_days",
+  "sla_expense_days",
+  "cb4",
+  "sla_payroll_days",
+  "sla_bank_days",
+  "sla_gst_days",
+  "rules_sb",
+  "amount_tolerance",
+  "learn_after",
+  "cb5",
+  "max_document_age_days"
+ ],
+ "fields": [
+  {
+   "fieldname": "client_name",
+   "fieldtype": "Data",
+   "label": "Client Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "client_code",
+   "fieldtype": "Data",
+   "label": "Client Code",
+   "reqd": 1,
+   "unique": 1,
+   "description": "Short code, e.g. ACME. Used in names and exports."
+  },
+  {
+   "fieldname": "erp_system",
+   "fieldtype": "Select",
+   "label": "Client ERP",
+   "options": "Tally Prime\nZoho Books\nERPNext\nBusiness Central\nSAP\nNetSuite\nOther",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Onboarding\nActive\nInactive",
+   "default": "Onboarding",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gstin",
+   "fieldtype": "Data",
+   "label": "GSTIN"
+  },
+  {
+   "fieldname": "state_code",
+   "fieldtype": "Data",
+   "label": "State Code",
+   "description": "First 2 digits of GSTIN. Filled automatically."
+  },
+  {
+   "fieldname": "pan",
+   "fieldtype": "Data",
+   "label": "PAN"
+  },
+  {
+   "fieldname": "books_locked_till",
+   "fieldtype": "Date",
+   "label": "Books Locked Till",
+   "description": "No entry can be dated on or before this date."
+  },
+  {
+   "fieldname": "team_sb",
+   "fieldtype": "Section Break",
+   "label": "Team"
+  },
+  {
+   "fieldname": "project_owner",
+   "fieldtype": "Link",
+   "label": "Project Owner (Checker)",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "vertical_head",
+   "fieldtype": "Link",
+   "label": "Vertical Head (Lead)",
+   "options": "User"
+  },
+  {
+   "fieldname": "team",
+   "fieldtype": "Table",
+   "label": "Team",
+   "options": "KPO Client Member"
+  },
+  {
+   "fieldname": "ledgers_sb",
+   "fieldtype": "Section Break",
+   "label": "Tax and Control Ledgers",
+   "description": "Used by the rules engine to build journal lines."
+  },
+  {
+   "fieldname": "input_cgst_ledger",
+   "fieldtype": "Link",
+   "label": "Input CGST",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "input_sgst_ledger",
+   "fieldtype": "Link",
+   "label": "Input SGST",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "input_igst_ledger",
+   "fieldtype": "Link",
+   "label": "Input IGST",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "output_cgst_ledger",
+   "fieldtype": "Link",
+   "label": "Output CGST",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "output_sgst_ledger",
+   "fieldtype": "Link",
+   "label": "Output SGST",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "output_igst_ledger",
+   "fieldtype": "Link",
+   "label": "Output IGST",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tds_payable_ledger",
+   "fieldtype": "Link",
+   "label": "TDS Payable",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "round_off_ledger",
+   "fieldtype": "Link",
+   "label": "Round Off",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "employee_payable_ledger",
+   "fieldtype": "Link",
+   "label": "Employee Reimbursement Payable",
+   "options": "KPO Ledger"
+  },
+  {
+   "fieldname": "sla_sb",
+   "fieldtype": "Section Break",
+   "label": "SLA (working days from receipt)"
+  },
+  {
+   "fieldname": "sla_purchase_days",
+   "fieldtype": "Int",
+   "label": "Purchase / Debit Note",
+   "default": "2"
+  },
+  {
+   "fieldname": "sla_sales_days",
+   "fieldtype": "Int",
+   "label": "Sales / Credit Note",
+   "default": "2"
+  },
+  {
+   "fieldname": "sla_expense_days",
+   "fieldtype": "Int",
+   "label": "Expense Claim",
+   "default": "3"
+  },
+  {
+   "fieldname": "cb4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sla_payroll_days",
+   "fieldtype": "Int",
+   "label": "Payroll JV / Journal",
+   "default": "2"
+  },
+  {
+   "fieldname": "sla_bank_days",
+   "fieldtype": "Int",
+   "label": "Bank Reconciliation",
+   "default": "3"
+  },
+  {
+   "fieldname": "sla_gst_days",
+   "fieldtype": "Int",
+   "label": "GST Reconciliation",
+   "default": "5"
+  },
+  {
+   "fieldname": "rules_sb",
+   "fieldtype": "Section Break",
+   "label": "Rules"
+  },
+  {
+   "fieldname": "amount_tolerance",
+   "fieldtype": "Currency",
+   "label": "Amount Tolerance (₹)",
+   "default": "1",
+   "description": "Rounding difference allowed in tax and total checks."
+  },
+  {
+   "fieldname": "learn_after",
+   "fieldtype": "Int",
+   "label": "Learn Coding After N Approvals",
+   "default": "3"
+  },
+  {
+   "fieldname": "cb5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "max_document_age_days",
+   "fieldtype": "Int",
+   "label": "Warn if Document Older Than (days)",
+   "default": "180"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Client",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Vertical Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Project Owner",
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Junior Accountant",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "title_field": "client_name",
+ "search_fields": "client_name",
+ "autoname": "field:client_code",
+ "naming_rule": "By fieldname"
+}

@@ -1,0 +1,115 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "supplier_gstin",
+  "supplier_name",
+  "invoice_no",
+  "invoice_date",
+  "books_taxable",
+  "books_tax",
+  "gstr2b_taxable",
+  "gstr2b_tax",
+  "difference",
+  "status",
+  "remarks",
+  "packet"
+ ],
+ "fields": [
+  {
+   "fieldname": "supplier_gstin",
+   "fieldtype": "Data",
+   "label": "Supplier GSTIN",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "supplier_name",
+   "fieldtype": "Data",
+   "label": "Supplier Name"
+  },
+  {
+   "fieldname": "invoice_no",
+   "fieldtype": "Data",
+   "label": "Invoice No",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "invoice_date",
+   "fieldtype": "Date",
+   "label": "Invoice Date"
+  },
+  {
+   "fieldname": "books_taxable",
+   "fieldtype": "Currency",
+   "label": "Books Taxable",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "books_tax",
+   "fieldtype": "Currency",
+   "label": "Books Tax",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "gstr2b_taxable",
+   "fieldtype": "Currency",
+   "label": "2B Taxable",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "gstr2b_tax",
+   "fieldtype": "Currency",
+   "label": "2B Tax",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "difference",
+   "fieldtype": "Currency",
+   "label": "Tax Difference",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Matched\nMismatch\nProbable Match\nMissing in 2B\nMissing in Books",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Data",
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "packet",
+   "fieldtype": "Link",
+   "label": "Packet",
+   "options": "KPO Packet"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO GST Reco Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "istable": 1,
+ "editable_grid": 1
+}

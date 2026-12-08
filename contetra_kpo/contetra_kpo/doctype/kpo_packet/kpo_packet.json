@@ -1,0 +1,472 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "title",
+  "client",
+  "packet_type",
+  "status",
+  "cb0",
+  "source",
+  "attachment",
+  "document_hash",
+  "doc_sb",
+  "party",
+  "party_name",
+  "party_gstin",
+  "place_of_supply",
+  "reverse_charge",
+  "cb1",
+  "document_no",
+  "document_date",
+  "posting_date",
+  "narration",
+  "items_sb",
+  "items",
+  "tot_sb",
+  "document_total",
+  "taxable_total",
+  "tax_total",
+  "cb2",
+  "cgst_total",
+  "sgst_total",
+  "igst_total",
+  "cb3",
+  "computed_total",
+  "round_off",
+  "tds_section",
+  "tds_rate",
+  "tds_amount",
+  "net_payable",
+  "jv_sb",
+  "lines",
+  "total_debit",
+  "total_credit",
+  "chk_sb",
+  "error_count",
+  "warning_count",
+  "checks",
+  "wf_sb",
+  "received_on",
+  "sla_due",
+  "is_overdue",
+  "maker",
+  "cb4",
+  "checker",
+  "submitted_on",
+  "approved_on",
+  "return_count",
+  "return_reason",
+  "export_batch"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "KPO-.YY.-.#####",
+   "default": "KPO-.YY.-.#####",
+   "hidden": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "hidden": 1
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "KPO Client",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "packet_type",
+   "fieldtype": "Select",
+   "label": "Packet Type",
+   "options": "Purchase Invoice\nSales Invoice\nDebit Note\nCredit Note\nExpense Claim\nPayroll JV\nJournal",
+   "reqd": 1,
+   "default": "Purchase Invoice",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nExceptions\nChecked\nReady for Review\nReturned\nApproved\nExported",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "allow_on_submit": 0
+  },
+  {
+   "fieldname": "cb0",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Upload\nBulk Upload\nEmail\nDrive\nBank Reconciliation",
+   "default": "Upload"
+  },
+  {
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "label": "Source Document"
+  },
+  {
+   "fieldname": "document_hash",
+   "fieldtype": "Data",
+   "label": "Document Hash",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "doc_sb",
+   "fieldtype": "Section Break",
+   "label": "Document"
+  },
+  {
+   "fieldname": "party",
+   "fieldtype": "Link",
+   "label": "Party",
+   "options": "KPO Party",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "party_name",
+   "fieldtype": "Data",
+   "label": "Party Name",
+   "read_only": 1,
+   "fetch_from": "party.party_name",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "party_gstin",
+   "fieldtype": "Data",
+   "label": "Party GSTIN (as on document)"
+  },
+  {
+   "fieldname": "place_of_supply",
+   "fieldtype": "Data",
+   "label": "Place of Supply (State Code)"
+  },
+  {
+   "fieldname": "reverse_charge",
+   "fieldtype": "Check",
+   "label": "Reverse Charge"
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "document_no",
+   "fieldtype": "Data",
+   "label": "Document No",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "document_date",
+   "fieldtype": "Date",
+   "label": "Document Date"
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date"
+  },
+  {
+   "fieldname": "narration",
+   "fieldtype": "Small Text",
+   "label": "Narration"
+  },
+  {
+   "fieldname": "items_sb",
+   "fieldtype": "Section Break",
+   "label": "Lines",
+   "depends_on": "eval:!['Payroll JV','Journal'].includes(doc.packet_type)"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "KPO Packet Item"
+  },
+  {
+   "fieldname": "tot_sb",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "document_total",
+   "fieldtype": "Currency",
+   "label": "Total as per Document",
+   "description": "Grand total printed on the document. Checked against the computed total."
+  },
+  {
+   "fieldname": "taxable_total",
+   "fieldtype": "Currency",
+   "label": "Taxable Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tax_total",
+   "fieldtype": "Currency",
+   "label": "Tax Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cgst_total",
+   "fieldtype": "Currency",
+   "label": "CGST Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sgst_total",
+   "fieldtype": "Currency",
+   "label": "SGST Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "igst_total",
+   "fieldtype": "Currency",
+   "label": "IGST Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "computed_total",
+   "fieldtype": "Currency",
+   "label": "Computed Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "round_off",
+   "fieldtype": "Currency",
+   "label": "Round Off",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tds_section",
+   "fieldtype": "Link",
+   "label": "TDS Section",
+   "options": "KPO TDS Section"
+  },
+  {
+   "fieldname": "tds_rate",
+   "fieldtype": "Percent",
+   "label": "TDS Rate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tds_amount",
+   "fieldtype": "Currency",
+   "label": "TDS Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_payable",
+   "fieldtype": "Currency",
+   "label": "Net Payable / Receivable",
+   "read_only": 1
+  },
+  {
+   "fieldname": "jv_sb",
+   "fieldtype": "Section Break",
+   "label": "Accounting Entry"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Journal Lines",
+   "options": "KPO Packet Line",
+   "description": "Built automatically for invoices and claims. Entered directly for Payroll JV and Journal."
+  },
+  {
+   "fieldname": "total_debit",
+   "fieldtype": "Currency",
+   "label": "Total Debit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_credit",
+   "fieldtype": "Currency",
+   "label": "Total Credit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "chk_sb",
+   "fieldtype": "Section Break",
+   "label": "Checks"
+  },
+  {
+   "fieldname": "error_count",
+   "fieldtype": "Int",
+   "label": "Open Errors",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "warning_count",
+   "fieldtype": "Int",
+   "label": "Warnings",
+   "read_only": 1
+  },
+  {
+   "fieldname": "checks",
+   "fieldtype": "Table",
+   "label": "Check Results",
+   "options": "KPO Check Result"
+  },
+  {
+   "fieldname": "wf_sb",
+   "fieldtype": "Section Break",
+   "label": "Workflow and SLA"
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Datetime",
+   "label": "Received On"
+  },
+  {
+   "fieldname": "sla_due",
+   "fieldtype": "Datetime",
+   "label": "SLA Due",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "is_overdue",
+   "fieldtype": "Check",
+   "label": "Is Overdue",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "maker",
+   "fieldtype": "Link",
+   "label": "Maker",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "checker",
+   "fieldtype": "Link",
+   "label": "Checker",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "submitted_on",
+   "fieldtype": "Datetime",
+   "label": "Submitted for Review On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "return_count",
+   "fieldtype": "Int",
+   "label": "Return Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "return_reason",
+   "fieldtype": "Small Text",
+   "label": "Return Reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "export_batch",
+   "fieldtype": "Link",
+   "label": "Export Batch",
+   "options": "KPO Export Batch",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Packet",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Vertical Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Project Owner",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Junior Accountant",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "title",
+ "search_fields": "party_name,document_no,client,status",
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field"
+}

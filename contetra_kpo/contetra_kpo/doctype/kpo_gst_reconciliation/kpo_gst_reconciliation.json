@@ -1,0 +1,285 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "client",
+  "return_period",
+  "status",
+  "cb1",
+  "from_date",
+  "to_date",
+  "tolerance",
+  "files_sb",
+  "gstr2b_file",
+  "books_source",
+  "purchase_register_file",
+  "sum_sb",
+  "itc_as_per_2b",
+  "itc_as_per_books",
+  "itc_matched",
+  "cb2",
+  "matched_count",
+  "mismatch_count",
+  "missing_in_2b_count",
+  "missing_in_books_count",
+  "res_sb",
+  "results",
+  "wf_sb",
+  "maker",
+  "checker",
+  "cbw",
+  "received_on",
+  "sla_due",
+  "approved_on",
+  "return_reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "GSTR-.YY.-.#####",
+   "default": "GSTR-.YY.-.#####",
+   "hidden": 1
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "KPO Client",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "return_period",
+   "fieldtype": "Data",
+   "label": "Return Period (MMYYYY)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nReconciled\nReady for Review\nReturned\nApproved",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "label": "Books From",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "label": "Books To",
+   "reqd": 1
+  },
+  {
+   "fieldname": "tolerance",
+   "fieldtype": "Currency",
+   "label": "Tolerance (₹)",
+   "default": "1"
+  },
+  {
+   "fieldname": "files_sb",
+   "fieldtype": "Section Break",
+   "label": "Inputs"
+  },
+  {
+   "fieldname": "gstr2b_file",
+   "fieldtype": "Attach",
+   "label": "GSTR 2B (JSON from portal, or xlsx / csv)"
+  },
+  {
+   "fieldname": "books_source",
+   "fieldtype": "Select",
+   "label": "Books Source",
+   "options": "Approved KPO Packets\nUploaded Purchase Register",
+   "default": "Approved KPO Packets"
+  },
+  {
+   "fieldname": "purchase_register_file",
+   "fieldtype": "Attach",
+   "label": "Purchase Register (xlsx / csv)",
+   "depends_on": "eval:doc.books_source=='Uploaded Purchase Register'"
+  },
+  {
+   "fieldname": "sum_sb",
+   "fieldtype": "Section Break",
+   "label": "Summary"
+  },
+  {
+   "fieldname": "itc_as_per_2b",
+   "fieldtype": "Currency",
+   "label": "ITC as per 2B",
+   "read_only": 1
+  },
+  {
+   "fieldname": "itc_as_per_books",
+   "fieldtype": "Currency",
+   "label": "ITC as per Books",
+   "read_only": 1
+  },
+  {
+   "fieldname": "itc_matched",
+   "fieldtype": "Currency",
+   "label": "ITC Matched",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "matched_count",
+   "fieldtype": "Int",
+   "label": "Matched Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "mismatch_count",
+   "fieldtype": "Int",
+   "label": "Mismatch Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "missing_in_2b_count",
+   "fieldtype": "Int",
+   "label": "Missing in 2B",
+   "read_only": 1
+  },
+  {
+   "fieldname": "missing_in_books_count",
+   "fieldtype": "Int",
+   "label": "Missing in Books",
+   "read_only": 1
+  },
+  {
+   "fieldname": "res_sb",
+   "fieldtype": "Section Break",
+   "label": "Results"
+  },
+  {
+   "fieldname": "results",
+   "fieldtype": "Table",
+   "label": "Results",
+   "options": "KPO GST Reco Line"
+  },
+  {
+   "fieldname": "wf_sb",
+   "fieldtype": "Section Break",
+   "label": "Review"
+  },
+  {
+   "fieldname": "maker",
+   "fieldtype": "Link",
+   "label": "Maker",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "checker",
+   "fieldtype": "Link",
+   "label": "Checker",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cbw",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Datetime",
+   "label": "Received On"
+  },
+  {
+   "fieldname": "sla_due",
+   "fieldtype": "Datetime",
+   "label": "SLA Due",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "return_reason",
+   "fieldtype": "Small Text",
+   "label": "Return Reason",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO GST Reconciliation",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Vertical Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Project Owner",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Junior Accountant",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field"
+}

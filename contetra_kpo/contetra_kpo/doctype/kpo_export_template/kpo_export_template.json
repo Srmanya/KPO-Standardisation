@@ -1,0 +1,164 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "template_name",
+  "erp_system",
+  "client",
+  "packet_type",
+  "cb1",
+  "row_level",
+  "file_format",
+  "date_format",
+  "include_header",
+  "is_starter",
+  "cols_sb",
+  "fields"
+ ],
+ "fields": [
+  {
+   "fieldname": "template_name",
+   "fieldtype": "Data",
+   "label": "Template Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "erp_system",
+   "fieldtype": "Select",
+   "label": "ERP",
+   "options": "Tally Prime\nZoho Books\nERPNext\nBusiness Central\nSAP\nNetSuite\nOther",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Client (optional)",
+   "options": "KPO Client",
+   "description": "Leave blank to make the template available to every client on this ERP."
+  },
+  {
+   "fieldname": "packet_type",
+   "fieldtype": "Select",
+   "label": "Applies To",
+   "options": "All Packet Types\nPurchase Invoice\nSales Invoice\nDebit Note\nCredit Note\nExpense Claim\nPayroll JV\nJournal",
+   "default": "All Packet Types",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "row_level",
+   "fieldtype": "Select",
+   "label": "One Row Per",
+   "options": "Document\nItem\nJournal Line",
+   "default": "Journal Line",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "file_format",
+   "fieldtype": "Select",
+   "label": "File Format",
+   "options": "xlsx\ncsv",
+   "default": "xlsx"
+  },
+  {
+   "fieldname": "date_format",
+   "fieldtype": "Select",
+   "label": "Date Format",
+   "options": "dd-mm-yyyy\ndd/mm/yyyy\nyyyy-mm-dd\nmm/dd/yyyy\ndd-mmm-yyyy",
+   "default": "dd-mm-yyyy"
+  },
+  {
+   "fieldname": "include_header",
+   "fieldtype": "Check",
+   "label": "Include Header Row",
+   "default": "1"
+  },
+  {
+   "fieldname": "is_starter",
+   "fieldtype": "Check",
+   "label": "Starter Template",
+   "read_only": 1,
+   "description": "Shipped as a starting point. Adjust columns in the designer to match the client's import format."
+  },
+  {
+   "fieldname": "cols_sb",
+   "fieldtype": "Section Break",
+   "label": "Columns",
+   "description": "Use the Template Designer to drag and drop columns."
+  },
+  {
+   "fieldname": "fields",
+   "fieldtype": "Table",
+   "label": "Columns",
+   "options": "KPO Export Template Field"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Export Template",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Vertical Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Project Owner",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Junior Accountant",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "autoname": "field:template_name",
+ "naming_rule": "By fieldname"
+}

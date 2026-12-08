@@ -1,0 +1,78 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "check_code",
+  "severity",
+  "message",
+  "overridden",
+  "override_note",
+  "overridden_by"
+ ],
+ "fields": [
+  {
+   "fieldname": "check_code",
+   "fieldtype": "Data",
+   "label": "Check",
+   "in_list_view": 1,
+   "columns": 2,
+   "read_only": 1
+  },
+  {
+   "fieldname": "severity",
+   "fieldtype": "Select",
+   "label": "Severity",
+   "options": "Error\nWarning\nInfo",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "label": "Message",
+   "in_list_view": 1,
+   "columns": 5,
+   "read_only": 1
+  },
+  {
+   "fieldname": "overridden",
+   "fieldtype": "Check",
+   "label": "Overridden",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Project Owner only. Clears an Error with a note."
+  },
+  {
+   "fieldname": "override_note",
+   "fieldtype": "Data",
+   "label": "Override Note",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "overridden_by",
+   "fieldtype": "Link",
+   "label": "Overridden By",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Check Result",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "istable": 1,
+ "editable_grid": 1
+}

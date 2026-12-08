@@ -1,0 +1,323 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "client",
+  "bank_ledger",
+  "status",
+  "cb1",
+  "from_date",
+  "to_date",
+  "date_window_days",
+  "files_sb",
+  "statement_file",
+  "books_file",
+  "cb2",
+  "balance_as_per_books",
+  "balance_as_per_bank",
+  "brs_sb",
+  "deposits_not_credited",
+  "cheques_not_presented",
+  "bank_debits_not_in_books",
+  "bank_credits_not_in_books",
+  "cb3",
+  "computed_bank_balance",
+  "difference",
+  "matched_count",
+  "unmatched_bank_count",
+  "unmatched_book_count",
+  "bl_sb",
+  "bank_lines",
+  "bk_sb",
+  "book_lines",
+  "wf_sb",
+  "maker",
+  "checker",
+  "cbw",
+  "received_on",
+  "sla_due",
+  "approved_on",
+  "return_reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "BRS-.YY.-.#####",
+   "default": "BRS-.YY.-.#####",
+   "hidden": 1
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "KPO Client",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "bank_ledger",
+   "fieldtype": "Link",
+   "label": "Bank Ledger",
+   "options": "KPO Ledger",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nReconciled\nReady for Review\nReturned\nApproved",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "label": "From Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "label": "To Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "date_window_days",
+   "fieldtype": "Int",
+   "label": "Match Date Window (days)",
+   "default": "3"
+  },
+  {
+   "fieldname": "files_sb",
+   "fieldtype": "Section Break",
+   "label": "Files"
+  },
+  {
+   "fieldname": "statement_file",
+   "fieldtype": "Attach",
+   "label": "Bank Statement (xlsx / csv)"
+  },
+  {
+   "fieldname": "books_file",
+   "fieldtype": "Attach",
+   "label": "Bank Book from ERP (xlsx / csv)"
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "balance_as_per_books",
+   "fieldtype": "Currency",
+   "label": "Closing Balance as per Books",
+   "description": "Debit balance positive."
+  },
+  {
+   "fieldname": "balance_as_per_bank",
+   "fieldtype": "Currency",
+   "label": "Closing Balance as per Bank Statement"
+  },
+  {
+   "fieldname": "brs_sb",
+   "fieldtype": "Section Break",
+   "label": "Bank Reconciliation Statement"
+  },
+  {
+   "fieldname": "deposits_not_credited",
+   "fieldtype": "Currency",
+   "label": "Less: Receipts in Books not Credited by Bank",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cheques_not_presented",
+   "fieldtype": "Currency",
+   "label": "Add: Payments in Books not Debited by Bank",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bank_debits_not_in_books",
+   "fieldtype": "Currency",
+   "label": "Less: Bank Debits not in Books",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bank_credits_not_in_books",
+   "fieldtype": "Currency",
+   "label": "Add: Bank Credits not in Books",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "computed_bank_balance",
+   "fieldtype": "Currency",
+   "label": "Computed Bank Balance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "difference",
+   "fieldtype": "Currency",
+   "label": "Unexplained Difference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "matched_count",
+   "fieldtype": "Int",
+   "label": "Matched Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "unmatched_bank_count",
+   "fieldtype": "Int",
+   "label": "Unmatched Bank Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "unmatched_book_count",
+   "fieldtype": "Int",
+   "label": "Unmatched Book Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bl_sb",
+   "fieldtype": "Section Break",
+   "label": "Bank Statement Lines"
+  },
+  {
+   "fieldname": "bank_lines",
+   "fieldtype": "Table",
+   "label": "Bank Lines",
+   "options": "KPO Bank Line"
+  },
+  {
+   "fieldname": "bk_sb",
+   "fieldtype": "Section Break",
+   "label": "Book Lines"
+  },
+  {
+   "fieldname": "book_lines",
+   "fieldtype": "Table",
+   "label": "Book Lines",
+   "options": "KPO Book Line"
+  },
+  {
+   "fieldname": "wf_sb",
+   "fieldtype": "Section Break",
+   "label": "Review"
+  },
+  {
+   "fieldname": "maker",
+   "fieldtype": "Link",
+   "label": "Maker",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "checker",
+   "fieldtype": "Link",
+   "label": "Checker",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cbw",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Datetime",
+   "label": "Received On"
+  },
+  {
+   "fieldname": "sla_due",
+   "fieldtype": "Datetime",
+   "label": "SLA Due",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "return_reason",
+   "fieldtype": "Small Text",
+   "label": "Return Reason",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Bank Reconciliation",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Vertical Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Project Owner",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Junior Accountant",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field"
+}

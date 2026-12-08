@@ -1,0 +1,131 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_code",
+  "nature",
+  "cb1",
+  "rate_individual",
+  "rate_company",
+  "rate_no_pan",
+  "thr_sb",
+  "threshold_single",
+  "threshold_annual",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_code",
+   "fieldtype": "Data",
+   "label": "Section",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "nature",
+   "fieldtype": "Data",
+   "label": "Nature of Payment",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rate_individual",
+   "fieldtype": "Percent",
+   "label": "Rate: Individual / HUF",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "rate_company",
+   "fieldtype": "Percent",
+   "label": "Rate: Company / Firm / Others",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "rate_no_pan",
+   "fieldtype": "Percent",
+   "label": "Rate if PAN not available",
+   "default": "20"
+  },
+  {
+   "fieldname": "thr_sb",
+   "fieldtype": "Section Break",
+   "label": "Thresholds"
+  },
+  {
+   "fieldname": "threshold_single",
+   "fieldtype": "Currency",
+   "label": "Single Payment Threshold"
+  },
+  {
+   "fieldname": "threshold_annual",
+   "fieldtype": "Currency",
+   "label": "Annual Aggregate Threshold"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes",
+   "description": "Rates and thresholds are master data. Review against the Income Tax Act in force before go live."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO TDS Section",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Vertical Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Project Owner",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Junior Accountant",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "autoname": "field:section_code",
+ "naming_rule": "By fieldname"
+}

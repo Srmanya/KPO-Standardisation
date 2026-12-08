@@ -1,0 +1,57 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "source_field",
+  "column_header",
+  "fixed_value",
+  "transform"
+ ],
+ "fields": [
+  {
+   "fieldname": "source_field",
+   "fieldtype": "Data",
+   "label": "Source Field",
+   "in_list_view": 1,
+   "reqd": 1,
+   "description": "Standard field key, or __fixed__ / __blank__."
+  },
+  {
+   "fieldname": "column_header",
+   "fieldtype": "Data",
+   "label": "Column Header",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "fixed_value",
+   "fieldtype": "Data",
+   "label": "Fixed Value",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "transform",
+   "fieldtype": "Select",
+   "label": "Transform",
+   "options": "\nUppercase\nAbsolute Value\nNegate",
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Export Template Field",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "istable": 1,
+ "editable_grid": 1
+}
