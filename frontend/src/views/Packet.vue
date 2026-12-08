@@ -431,4 +431,5 @@ onUnmounted(() => window.removeEventListener("keydown", key));
 .items tr.rowbad td { background: #fff7f7; }
 .src { font-size: 10.5px; color: var(--teal-d); margin-top: 2px; font-weight: 600; }
 tfoot td { border-top: 1px solid var(--line); padding: 9px 12px; }
+@media (max-width: 1000px) { .pk, .pk.nodoc { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .pk-doc { max-height: 280px; border-right: 0; border-bottom: 1px solid var(--line); } .pk.nodoc .pk-doc { max-height: 170px; } .pk.nodoc .pk-drop .drop { padding: 18px; } .pk.hidedoc { grid-template-columns: 1fr; } .pk-show { flex-direction: row; padding: 8px; } .pk-show span { writing-mode: initial; transform: none; } }
 </style>

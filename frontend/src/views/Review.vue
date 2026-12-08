@@ -175,4 +175,5 @@ onUnmounted(() => window.removeEventListener("keydown", key));
 .note svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
 .note.error svg { color: var(--red); } .note.warning svg { color: var(--amber); } .note.info svg { color: var(--blue); } .note.ov svg { color: var(--muted); }
 .src { font-size: 10.5px; color: var(--teal-d); font-weight: 600; }
+@media (max-width: 1000px) { .rv { grid-template-columns: 1fr; grid-template-rows: 38% 1fr; } .rv-list { border-right: 0; border-bottom: 1px solid var(--line); } }
 </style>

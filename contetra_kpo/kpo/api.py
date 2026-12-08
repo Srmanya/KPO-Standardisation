@@ -491,3 +491,18 @@ def bulk_upload(client, packet_type, file_url):
 	doc = frappe.get_doc({"doctype": "KPO Bulk Upload", "client": client, "packet_type": packet_type, "upload_file": file_url}).insert()
 	doc.process()
 	return {"name": doc.name, "status": doc.status, "created": doc.created_count, "skipped": doc.skipped_count, "log": doc.log}
+
+
+# ------------------------------------------------------------------ onboarding
+
+@frappe.whitelist()
+def load_demo():
+	"""Admin / Vertical Head only: load the two fictional demo clients from the workbench."""
+	if not {"System Manager", "Vertical Head"}.intersection(frappe.get_roles()):
+		frappe.throw("Only an admin or the Vertical Head can load demo data.", frappe.PermissionError)
+	if frappe.db.exists("KPO Client", "ACME"):
+		frappe.throw("Demo data is already loaded.")
+	# runs in a background worker so the demo's maker / checker switching never
+	# touches this browser session
+	frappe.enqueue("contetra_kpo.kpo.demo.create_demo", queue="long", timeout=900, job_id="kpo_demo_load", deduplicate=True)
+	return {"queued": True}

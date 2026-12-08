@@ -219,3 +219,25 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
 .clientpick { width: 240px; }
 .floatbar { position: sticky; bottom: 0; background: var(--navy); color: #fff; border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-lg); margin-top: 14px; }
 .floatbar .btn { height: 30px; }
+
+/* responsive */
+@media (max-width: 1180px) {
+	.shell { grid-template-columns: 64px 1fr; }
+	.side { padding: 14px 8px; }
+	.brand > div:last-child, .nav-h, .nav .lbl, .me .who, .me a, .nav > svg:last-child:not(:first-child) { display: none; }
+	.brand { padding: 6px 9px 16px; }
+	.nav { justify-content: center; padding: 10px; position: relative; }
+	.nav .badge { position: absolute; top: 2px; right: 2px; font-size: 9.5px; padding: 0 5px; }
+	.me { justify-content: center; padding: 10px 0; }
+	.search { width: 200px; }
+	.clientpick { width: 170px; }
+	.top { gap: 8px; padding: 0 14px; }
+	.top .btn kbd { display: none; }
+	.content { padding: 16px 14px 40px; }
+}
+@media (max-width: 900px) {
+	.top { height: auto; min-height: 56px; flex-wrap: wrap; padding: 8px 12px; }
+	.search { width: 100%; order: 10; }
+	.g2, .g3, .g4 { grid-template-columns: 1fr; }
+	.tbl th:nth-child(3), .tbl td:nth-child(3) { }
+}

@@ -203,4 +203,5 @@ onMounted(async () => { await loadList(); await open(route.params.name ? decodeU
 .fx { flex: 1.2; height: 30px; }
 .tr { width: 128px; height: 30px; flex: none; }
 .ph { height: 3px; background: var(--teal); border-radius: 2px; margin: 2px 0; }
+@media (max-width: 1100px) { .tp { grid-template-columns: 1fr; } .tp-list { max-height: 180px; border-right: 0; border-bottom: 1px solid var(--line); } .designer { grid-template-columns: 1fr; } .pal { position: static; max-height: 320px; } }
 </style>

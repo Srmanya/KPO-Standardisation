@@ -4,18 +4,18 @@
 		<aside class="side">
 			<div class="brand"><div class="mark">K</div><div><b>Contetra KPO</b><small>Workbench</small></div></div>
 			<div class="nav-h">Work</div>
-			<router-link to="/queue" class="nav" active-class="active"><Icon name="inbox" />My Queue
+			<router-link to="/queue" class="nav" active-class="active"><Icon name="inbox" /><span class="lbl">My Queue</span>
 				<span class="badge" :class="{ hot: (store.counts.returned || 0) > 0 }" v-if="store.counts.todo || store.counts.returned">{{ (store.counts.todo || 0) + (store.counts.returned || 0) }}</span></router-link>
-			<router-link v-if="store.boot.is_checker" to="/review" class="nav" active-class="active"><Icon name="checkcircle" />Review
+			<router-link v-if="store.boot.is_checker" to="/review" class="nav" active-class="active"><Icon name="checkcircle" /><span class="lbl">Review</span>
 				<span class="badge hot" v-if="store.counts.review">{{ store.counts.review }}</span></router-link>
-			<router-link to="/recon" class="nav" active-class="active"><Icon name="bank" />Reconciliations</router-link>
-			<router-link to="/exports" class="nav" active-class="active"><Icon name="download" />Exports
+			<router-link to="/recon" class="nav" active-class="active"><Icon name="bank" /><span class="lbl">Reconciliations</span></router-link>
+			<router-link to="/exports" class="nav" active-class="active"><Icon name="download" /><span class="lbl">Exports</span>
 				<span class="badge" v-if="store.counts.approved">{{ store.counts.approved }}</span></router-link>
 			<div class="nav-h">Manage</div>
-			<router-link to="/overview" class="nav" active-class="active"><Icon name="chart" />Overview</router-link>
-			<router-link to="/templates" class="nav" active-class="active"><Icon name="layout" />Export Templates</router-link>
-			<a v-if="store.boot.is_checker" href="/desk/kpo-client" target="_blank" class="nav"><Icon name="users" />Client Playbooks<Icon name="external" style="margin-left:auto;width:13px" /></a>
-			<a v-if="store.boot.is_admin" href="/desk" target="_blank" class="nav"><Icon name="settings" />Admin Desk<Icon name="external" style="margin-left:auto;width:13px" /></a>
+			<router-link to="/overview" class="nav" active-class="active"><Icon name="chart" /><span class="lbl">Overview</span></router-link>
+			<router-link to="/templates" class="nav" active-class="active"><Icon name="layout" /><span class="lbl">Export Templates</span></router-link>
+			<a v-if="store.boot.is_checker" href="/desk/kpo-client" target="_blank" class="nav"><Icon name="users" /><span class="lbl">Client Playbooks</span><Icon name="external" style="margin-left:auto;width:13px" /></a>
+			<a v-if="store.boot.is_admin" href="/desk" target="_blank" class="nav"><Icon name="settings" /><span class="lbl">Admin Desk</span><Icon name="external" style="margin-left:auto;width:13px" /></a>
 			<div class="spacer"></div>
 			<div class="me">
 				<div class="avatar">{{ store.boot.initials }}</div>
@@ -24,7 +24,8 @@
 			</div>
 		</aside>
 		<div class="main">
-			<router-view :key="$route.path" />
+			<Setup v-if="!store.boot.clients.length" />
+			<router-view v-else :key="$route.path" />
 		</div>
 	</div>
 	<div class="toasts"><div v-for="t in store.toasts" :key="t.id" class="toast" :class="t.tone">{{ t.text }}</div></div>
@@ -35,6 +36,7 @@ import { useRoute, useRouter } from "vue-router";
 import { store, toast } from "./store";
 import { call } from "./api";
 import Icon from "./components/Icon.vue";
+import Setup from "./views/Setup.vue";
 const route = useRoute(), router = useRouter();
 async function refreshCounts() {
 	try { store.counts = await call("counts", { client: store.client || null }); } catch (e) {}
