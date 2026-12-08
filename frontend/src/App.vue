@@ -51,5 +51,5 @@ onMounted(async () => {
 	} catch (e) { toast(e.message, "err", 8000); }
 });
 watch(() => store.client, refreshCounts);
-watch(() => route.fullPath, refreshCounts);
+watch(() => route.path, refreshCounts);
 </script>
