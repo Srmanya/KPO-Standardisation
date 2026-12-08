@@ -157,6 +157,7 @@ def make_starter_templates():
 
 
 SHORTCUTS = [
+	("Open KPO Workbench", "URL", "/kpo", "Green"),
 	("KPO Control Tower", "Page", "kpo-control-tower", "Blue"),
 	("Packets", "DocType", "KPO Packet", "Orange"),
 	("Bulk Upload", "DocType", "KPO Bulk Upload", "Grey"),
@@ -204,7 +205,8 @@ def make_workspace():
 			"sequence_id": 1,
 			"content": json.dumps(content),
 			"shortcuts": [
-				{"label": label, "type": typ, "link_to": link, "color": colour, "doc_view": "List" if typ == "DocType" else ""}
+				{"label": label, "type": typ, "link_to": link if typ != "URL" else None, "url": link if typ == "URL" else None,
+					"color": colour, "doc_view": "List" if typ == "DocType" else ""}
 				for label, typ, link, colour in SHORTCUTS
 			],
 			"links": links,
@@ -216,6 +218,7 @@ def make_workspace():
 
 
 SIDEBAR = [
+	("Link", "Open KPO Workbench", "URL", "/kpo"),
 	("Section Break", "Overview", None, None),
 	("Link", "Home", "Workspace", "Contetra KPO"),
 	("Link", "Control Tower", "Page", "kpo-control-tower"),
@@ -248,7 +251,9 @@ def make_v16_navigation():
 		items = []
 		for typ, label, link_type, link_to in SIDEBAR:
 			row = {"type": typ, "label": label}
-			if typ == "Link":
+			if typ == "Link" and link_type == "URL":
+				row.update({"link_type": "URL", "url": link_to})
+			elif typ == "Link":
 				row.update({"link_type": link_type, "link_to": link_to, "child": 1})
 				if link_to == "Contetra KPO":
 					row["default_workspace"] = 1
@@ -265,15 +270,17 @@ def make_v16_navigation():
 		)
 		sb.flags.ignore_links = True
 		sb.insert(ignore_permissions=True)
-	if frappe.db.exists("DocType", "Desktop Icon") and not frappe.db.exists("Desktop Icon", "Contetra KPO"):
+	if frappe.db.exists("DocType", "Desktop Icon"):
+		if frappe.db.exists("Desktop Icon", "Contetra KPO"):
+			frappe.delete_doc("Desktop Icon", "Contetra KPO", ignore_permissions=True, force=True)
 		icon = frappe.get_doc(
 			{
 				"doctype": "Desktop Icon",
 				"label": "Contetra KPO",
 				"app": "contetra_kpo",
 				"icon_type": "App",
-				"link_type": "Workspace Sidebar",
-				"link_to": "Contetra KPO",
+				"link_type": "External",
+				"link": "/kpo",
 				"logo_url": "/assets/contetra_kpo/kpo-logo.svg",
 				"roles": [{"role": r} for r in ROLES + ["System Manager"]],
 			}

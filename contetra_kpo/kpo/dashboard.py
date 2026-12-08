@@ -73,16 +73,18 @@ def get_control_tower(client=None, from_date=None, to_date=None):
 	by_maker = {}
 	for r in rows:
 		m = r.maker or r.owner
-		x = by_maker.setdefault(m, {"user": m, "prepared": 0, "approved": 0, "returned": 0, "open": 0})
+		x = by_maker.setdefault(m, {"user": m, "prepared": 0, "approved": 0, "returned": 0, "open": 0, "clean": 0})
 		x["prepared"] += 1
 		if r.status in ("Approved", "Exported"):
 			x["approved"] += 1
+			if not r.return_count:
+				x["clean"] += 1
 		if r.return_count:
 			x["returned"] += 1
 		if is_open(r):
 			x["open"] += 1
 	for x in by_maker.values():
-		x["ftr_pct"] = round((x["approved"] - min(x["returned"], x["approved"])) / x["approved"] * 100, 1) if x["approved"] else None
+		x["ftr_pct"] = round(x["clean"] / x["approved"] * 100, 1) if x["approved"] else None
 
 	ageing = {"0-1 days": 0, "2-3 days": 0, "4-7 days": 0, "8+ days": 0}
 	for r in rows:

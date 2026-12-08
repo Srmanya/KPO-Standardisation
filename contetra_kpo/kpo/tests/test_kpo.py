@@ -211,3 +211,44 @@ class TestAI(FrappeTestCase):
 
 		self.assertFalse(ai.is_enabled())
 		self.assertRaises(ai.AIDisabled, ai.call, "x", "s", "u")
+
+
+class TestWorkbenchAPI(FrappeTestCase):
+	def tearDown(self):
+		as_user("Administrator")
+
+	def test_maker_flow_through_api(self):
+		from contetra_kpo.kpo import api
+
+		as_user("ja1@contetra.test")
+		b = api.boot()
+		self.assertEqual(b["role"], "Junior Accountant")
+		self.assertFalse(b["is_checker"])
+		party = api.search_party("ACME", "kaveri")[0]["name"]
+		res = api.save_packet({
+			"client": "ACME", "packet_type": "Purchase Invoice", "party": party, "document_no": frappe.generate_hash(length=6),
+			"document_date": add_days(nowdate(), -1), "items": [{"description": "Freight", "taxable_value": 40000, "gst_rate": 18}],
+			"document_total": 47200,
+		})
+		self.assertEqual(res["doc"]["status"], "Checked")
+		self.assertEqual(res["doc"]["igst_total"], 7200)
+		self.assertIn("submit", res["actions"])
+		name = res["doc"]["name"]
+		self.assertIn(name, [r.name for r in api.queue("todo", client="ACME")])
+		res = api.packet_action(name, "submit")
+		self.assertEqual(res["doc"]["status"], "Ready for Review")
+		self.assertNotIn("approve", res["actions"])
+		as_user("po1@contetra.test")
+		self.assertIn(name, [r.name for r in api.queue("review")])
+		res = api.get_packet(name)
+		self.assertIn("approve", res["actions"])
+		res = api.packet_action(name, "approve")
+		self.assertEqual(res["doc"]["status"], "Approved")
+
+	def test_scoping_in_api(self):
+		from contetra_kpo.kpo import api
+
+		as_user("ja2@contetra.test")
+		self.assertEqual({c.name for c in api.boot()["clients"]}, {"BLUE"})
+		self.assertEqual({r.client for r in api.queue("approved")}, {"BLUE"} if api.queue("approved") else set())
+		self.assertFalse(api.search_party("ACME", ""))

@@ -4,6 +4,22 @@ A Frappe app that standardises KPO delivery across clients, whatever accounting 
 
 Version 1 runs on rules only. The AI agent layer is built in but switched off (see "AI layer").
 
+## KPO Workbench (the screen your team uses)
+
+Open **`/kpo`** on the site (for example `https://contetra-managed-services.m.frappe.cloud/kpo`). The Frappe desk is only for admin setup.
+
+| Screen | For | What it does |
+|---|---|---|
+| My Queue | Maker | Personal work list sorted by SLA, with counts for to do, with errors, returned, past SLA and waiting. Search, bulk submit, bulk upload, `N` for a new packet |
+| Packet | Maker | Source document on the left, entry on the right. Checks show next to the field that failed. Party and ledger search as you type, create a party inline. `Ctrl+S` save and check, `Ctrl+Enter` submit and go to the next one |
+| Review | Checker | Waiting items on the left, summary and accounting entry on the right. `J`/`K` move, `A` approve, `R` return with a reason, bulk approve |
+| Reconciliations | Both | Bank: drop the statement and bank book, Match, and see the BRS and open items. GST: drop the 2B, Reconcile, filter by result, download Excel |
+| Exports | Maker | Approved work grouped by client and type, one click to generate the ERP file, history with mark uploaded |
+| Export Templates | Project Owner | Drag and drop designer for each ERP import format, with preview |
+| Overview | Lead | SLA, first time right, turnaround, by client, by person, ageing |
+
+The frontend source is in `frontend/` (Vue 3 + Vite). The built bundle is committed in `contetra_kpo/public/kpo`, so Frappe Cloud needs no extra build step. After changing the frontend, run `cd frontend && npm install && npx vite build` and commit the output.
+
 ## Roles
 
 | Role | Who | Can do |

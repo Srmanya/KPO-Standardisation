@@ -10,7 +10,7 @@ add_to_apps_screen = [
 		"name": "contetra_kpo",
 		"logo": "/assets/contetra_kpo/kpo-logo.svg",
 		"title": "Contetra KPO",
-		"route": "/desk/contetra-kpo",
+		"route": "/kpo",
 	}
 ]
 
