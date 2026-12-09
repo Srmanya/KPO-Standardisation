@@ -16,6 +16,9 @@ from contetra_kpo.kpo import gst
 from contetra_kpo.kpo.gst_reco import match as gst_match
 
 
+DIMS = '{"Cost Centre": "Head Office"}'
+
+
 def as_user(u):
 	frappe.set_user(u)
 	frappe.flags.pop("kpo_cache", None)
@@ -71,10 +74,13 @@ class TestWorkflow(FrappeTestCase):
 			"party": party,
 			"document_no": frappe.generate_hash(length=8),
 			"document_date": add_days(nowdate(), -2),
-			"items": [{"description": "Boxes", "taxable_value": 1000, "gst_rate": 18}],
+			"items": [{"description": "Boxes", "taxable_value": 1000, "gst_rate": 18, "hsn_sac": "4819", "dims": DIMS}],
 			"document_total": 1180,
 		}
 		doc.update(kw)
+		for it in doc.get("items") or []:
+			it.setdefault("dims", DIMS)
+			it.setdefault("hsn_sac", "4819")
 		return frappe.get_doc(doc).insert()
 
 	def test_engine_builds_balanced_journal(self):
@@ -227,7 +233,7 @@ class TestWorkbenchAPI(FrappeTestCase):
 		party = api.search_party("ACME", "kaveri")[0]["name"]
 		res = api.save_packet({
 			"client": "ACME", "packet_type": "Purchase Invoice", "party": party, "document_no": frappe.generate_hash(length=6),
-			"document_date": add_days(nowdate(), -1), "items": [{"description": "Freight", "taxable_value": 40000, "gst_rate": 18}],
+			"document_date": add_days(nowdate(), -1), "items": [{"description": "Freight", "taxable_value": 40000, "gst_rate": 18, "hsn_sac": "9965", "dims": DIMS}],
 			"document_total": 47200,
 		})
 		self.assertEqual(res["doc"]["status"], "Checked")
@@ -252,3 +258,98 @@ class TestWorkbenchAPI(FrappeTestCase):
 		self.assertEqual({c.name for c in api.boot()["clients"]}, {"BLUE"})
 		self.assertEqual({r.client for r in api.queue("approved")}, {"BLUE"} if api.queue("approved") else set())
 		self.assertFalse(api.search_party("ACME", ""))
+
+
+class TestOnboardingAndClose(FrappeTestCase):
+	def tearDown(self):
+		as_user("Administrator")
+
+	def test_coa_rules(self):
+		from contetra_kpo.kpo.coa import classify
+
+		self.assertEqual(classify("HDFC Bank", "Bank Accounts")[0], "Cash and bank")
+		self.assertEqual(classify("Axis OD", "Bank Accounts")[0], "Borrowings")
+		self.assertEqual(classify("Raw material purchase", None)[0], "Cost of materials")
+		self.assertEqual(classify("ABC Traders", "Sundry Creditors")[0], "Trade payables")
+		self.assertEqual(classify("Audit fee", "Indirect Expenses")[0], "Administrative expenses")
+		self.assertEqual(classify("Zxqv", None)[0], None)
+
+	def test_modules_detected(self):
+		from contetra_kpo.kpo.coa import client_modules
+
+		mods = client_modules("ACME")
+		for m in ("Purchase Invoice", "Sales Invoice", "Bank Reconciliation", "GST Reconciliation", "PO and GRN Matching", "Month Close"):
+			self.assertIn(m, mods)
+
+	def test_dimension_mandatory(self):
+		as_user("ja1@contetra.test")
+		party = frappe.db.get_value("KPO Party", {"client": "ACME", "party_name": "Shree Ganesh Packaging"})
+		p = frappe.get_doc({"doctype": "KPO Packet", "client": "ACME", "packet_type": "Purchase Invoice", "party": party,
+			"document_no": frappe.generate_hash(length=6), "document_date": add_days(nowdate(), -1), "document_total": 1180,
+			"items": [{"description": "Boxes", "taxable_value": 1000, "gst_rate": 18, "hsn_sac": "4819"}]}).insert()
+		self.assertIn("DIM_MISSING", [c.check_code for c in p.checks])
+		p.items[0].dims = '{"Cost Centre": "Nowhere"}'
+		p.save()
+		self.assertIn("DIM_VALUE", [c.check_code for c in p.checks])
+
+	def test_ledger_nature(self):
+		as_user("ja1@contetra.test")
+		party = frappe.db.get_value("KPO Party", {"client": "ACME", "party_name": "Shree Ganesh Packaging"})
+		income = frappe.db.get_value("KPO Ledger", {"client": "ACME", "ledger_name": "Sales: Domestic"})
+		p = frappe.get_doc({"doctype": "KPO Packet", "client": "ACME", "packet_type": "Purchase Invoice", "party": party,
+			"document_no": frappe.generate_hash(length=6), "document_date": add_days(nowdate(), -1), "document_total": 1180,
+			"items": [{"description": "Boxes", "taxable_value": 1000, "gst_rate": 18, "hsn_sac": "4819", "ledger": income, "dims": DIMS}]}).insert()
+		self.assertIn("LEDGER_NATURE", [c.check_code for c in p.checks])
+
+	def test_three_way_match(self):
+		p = frappe.get_doc("KPO Packet", {"client": "ACME", "document_no": "DAT-2304"})
+		self.assertIn("QTY_OVER_GRN", [c.check_code for c in p.checks])
+
+	def test_month_close_pack(self):
+		import json
+
+		mc = frappe.get_doc("KPO Month Close", {"client": "ACME"})
+		s = json.loads(mc.summary_json)
+		self.assertEqual(s["tb_debit"], s["tb_credit"])
+		self.assertAlmostEqual(s["gross_profit"], s["revenue"] - s["direct_costs"])
+		self.assertIn("Cost Centre", s["by_dimension"])
+		names = [c.check_name for c in mc.checklist]
+		self.assertIn("Trial balance tallies", names)
+
+	def test_inbox_without_ai(self):
+		from contetra_kpo.kpo import inbox
+		from contetra_kpo.kpo.files import save_file
+
+		as_user("ja1@contetra.test")
+		item = inbox._new_item("ACME", "test bill.pdf")
+		import io
+
+		from pypdf import PdfWriter
+
+		w = PdfWriter()
+		w.add_blank_page(width=200, height=200)
+		w.add_metadata({"/Title": frappe.generate_hash()})
+		buf = io.BytesIO()
+		w.write(buf)
+		item.file = save_file("KPO Inbox Item", item.name, "test bill.pdf", buf.getvalue(), "file")
+		item.save()
+		inbox.process_one(item.name)
+		item.reload()
+		self.assertEqual(item.status, "Needs Keying")
+		self.assertTrue(item.packet)
+		inbox2 = inbox._new_item("ACME", "same bill.pdf")
+		inbox2.file = item.file
+		inbox2.save()
+		inbox.process_one(inbox2.name)
+		inbox2.reload()
+		self.assertEqual(inbox2.status, "Duplicate")
+
+	def test_resource_allocation(self):
+		from contetra_kpo.kpo import api
+
+		as_user("vh@contetra.test")
+		r = api.allocate("BLUE", "ja1@contetra.test", "Junior Accountant", 40)
+		a = [x for x in r["alloc"] if x["client"] == "BLUE" and x["user"] == "ja1@contetra.test"][0]
+		self.assertEqual(a["pct"], 40)
+		as_user("ja1@contetra.test")
+		self.assertRaises(frappe.PermissionError, api.resources)

@@ -4,7 +4,7 @@
 		<div v-if="!D" class="loading"><span class="spin"></span></div>
 		<template v-else>
 			<div class="stats">
-				<div class="stat" @click="goQ('todo')"><div class="v">{{ c.open }}</div><div class="l">Open packets</div></div>
+				<div class="stat" @click="goQ('todo')"><div class="v">{{ c.open }}</div><div class="l">Open entries</div></div>
 				<div class="stat" :class="c.overdue ? 'danger' : 'good'" @click="goQ('overdue')"><div class="v">{{ c.overdue }}</div><div class="l">Past SLA</div></div>
 				<div class="stat" :class="c.exceptions ? 'warn' : ''" @click="goQ('exceptions')"><div class="v">{{ c.exceptions }}</div><div class="l">With errors</div></div>
 				<div class="stat" @click="$router.push('/review')"><div class="v">{{ c.awaiting_review }}</div><div class="l">Awaiting review</div></div>
@@ -58,8 +58,8 @@
 					</div>
 				</div>
 				<div class="card">
-					<div class="card-h"><h3>By process</h3></div>
-					<table class="tbl dense"><thead><tr><th>Type</th><th class="num">Open</th><th class="num">Total</th></tr></thead>
+					<div class="card-h"><h3>By module</h3></div>
+					<table class="tbl dense"><thead><tr><th>Module</th><th class="num">Open</th><th class="num">Total</th></tr></thead>
 						<tbody><tr v-for="r in D.by_type" :key="r.packet_type"><td>{{ r.packet_type }}</td><td class="num">{{ r.open }}</td><td class="num">{{ r.total }}</td></tr></tbody></table>
 				</div>
 				<div class="card">
@@ -75,7 +75,7 @@
 
 			<div class="card mt" v-if="D.overdue.length">
 				<div class="card-h"><h3>Past SLA</h3><span class="pill red plain">{{ D.overdue.length }}</span></div>
-				<table class="tbl dense"><thead><tr><th>Packet</th><th>Client</th><th>Type</th><th>Status</th><th>Due</th></tr></thead>
+				<table class="tbl dense"><thead><tr><th>Entry</th><th>Client</th><th>Module</th><th>Status</th><th>Due</th></tr></thead>
 					<tbody><tr v-for="r in D.overdue" :key="r.name" class="click" @click="$router.push('/packet/' + r.name)">
 						<td class="mono">{{ r.name }}</td><td>{{ cname(r.client) }}</td><td>{{ r.packet_type }}</td><td><StatusPill :status="r.status" /></td><td class="t2">{{ datetime(r.sla_due) }}</td></tr></tbody></table>
 			</div>

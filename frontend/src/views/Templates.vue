@@ -67,11 +67,11 @@
 			</div>
 
 			<div class="card mt" v-if="pv">
-				<div class="card-h"><h3>Preview</h3><span class="muted">latest packets, as the file will look</span></div>
+				<div class="card-h"><h3>Preview</h3><span class="muted">latest entries, as the file will look</span></div>
 				<div style="overflow:auto;max-height:340px">
 					<table class="tbl dense"><thead><tr><th v-for="(h, i) in pv.header" :key="i">{{ h }}</th></tr></thead>
 						<tbody><tr v-for="(r, i) in pv.rows" :key="i"><td v-for="(v, j) in r" :key="j" style="white-space:nowrap">{{ v }}</td></tr></tbody></table>
-					<div v-if="!pv.rows.length" class="empty">No packets yet to preview with</div>
+					<div v-if="!pv.rows.length" class="empty">No entries yet to preview with</div>
 				</div>
 			</div>
 		</section>

@@ -11,7 +11,12 @@
   "cb1",
   "ledger_group",
   "ledger_type",
-  "is_active"
+  "is_active",
+  "rep_sb",
+  "reporting_head",
+  "mapping_source",
+  "cb2",
+  "opening_balance"
  ],
  "fields": [
   {
@@ -58,6 +63,36 @@
    "fieldtype": "Check",
    "label": "Is Active",
    "default": "1"
+  },
+  {
+   "fieldname": "rep_sb",
+   "fieldtype": "Section Break",
+   "label": "Reporting"
+  },
+  {
+   "fieldname": "reporting_head",
+   "fieldtype": "Link",
+   "label": "Reporting Head",
+   "options": "KPO Reporting Head",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "mapping_source",
+   "fieldtype": "Select",
+   "label": "Mapping Source",
+   "options": "\nRule\nAI\nManual",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "opening_balance",
+   "fieldtype": "Currency",
+   "label": "Opening Balance",
+   "description": "Debit positive."
   }
  ],
  "index_web_pages_for_search": 0,
@@ -112,6 +147,18 @@
    "report": 1,
    "export": 1,
    "print": 1
+  },
+  {
+   "role": "KPO Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
   }
  ],
  "sort_field": "modified",

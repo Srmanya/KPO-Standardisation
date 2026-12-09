@@ -26,3 +26,16 @@ contetra_kpo.status_colour = {
 	Generated: "green",
 	"Uploaded to ERP": "darkgrey",
 };
+
+// Team members (makers, checkers, leads) work only in the KPO Workbench.
+// Anyone without an admin role who lands on the Frappe desk is sent to /kpo.
+(function () {
+	const ADMIN = ["System Manager", "KPO Admin", "Administrator"];
+	const KPO = ["Junior Accountant", "Project Owner", "Vertical Head"];
+	const roles = (frappe.boot && frappe.boot.user && frappe.boot.user.roles) || frappe.user_roles || [];
+	const isAdmin = roles.some((r) => ADMIN.includes(r));
+	const isKpo = roles.some((r) => KPO.includes(r));
+	if (isKpo && !isAdmin && /^\/(app|desk)(\/|$)/.test(window.location.pathname)) {
+		window.location.replace("/kpo");
+	}
+})();

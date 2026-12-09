@@ -24,7 +24,9 @@
   "document_no",
   "document_date",
   "posting_date",
+  "po_no",
   "narration",
+  "inbox_item",
   "items_sb",
   "items",
   "tot_sb",
@@ -116,7 +118,7 @@
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Source",
-   "options": "Upload\nBulk Upload\nEmail\nDrive\nBank Reconciliation",
+   "options": "Upload\nBulk Upload\nInbox\nEmail\nDrive\nBank Reconciliation",
    "default": "Upload"
   },
   {
@@ -187,9 +189,21 @@
    "label": "Posting Date"
   },
   {
+   "fieldname": "po_no",
+   "fieldtype": "Data",
+   "label": "PO No"
+  },
+  {
    "fieldname": "narration",
    "fieldtype": "Small Text",
    "label": "Narration"
+  },
+  {
+   "fieldname": "inbox_item",
+   "fieldtype": "Link",
+   "label": "Inbox Item",
+   "options": "KPO Inbox Item",
+   "read_only": 1
   },
   {
    "fieldname": "items_sb",
@@ -459,6 +473,18 @@
    "report": 1,
    "export": 1,
    "print": 1
+  },
+  {
+   "role": "KPO Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
   }
  ],
  "sort_field": "modified",

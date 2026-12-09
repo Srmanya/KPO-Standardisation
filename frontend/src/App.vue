@@ -4,6 +4,7 @@
 		<aside class="side">
 			<div class="brand"><img :src="LOGO" alt="Contetra" /><small>KPO Workbench</small><div class="mark">C</div></div>
 			<div class="nav-h">Work</div>
+			<router-link to="/inbox" class="nav" active-class="active"><Icon name="upload" /><span class="lbl">Inbox</span></router-link>
 			<router-link to="/queue" class="nav" active-class="active"><Icon name="inbox" /><span class="lbl">My Queue</span>
 				<span class="badge" :class="{ hot: (store.counts.returned || 0) > 0 }" v-if="store.counts.todo || store.counts.returned">{{ (store.counts.todo || 0) + (store.counts.returned || 0) }}</span></router-link>
 			<router-link v-if="store.boot.is_checker" to="/review" class="nav" active-class="active"><Icon name="checkcircle" /><span class="lbl">Review</span>
@@ -11,10 +12,12 @@
 			<router-link to="/recon" class="nav" active-class="active"><Icon name="bank" /><span class="lbl">Reconciliations</span></router-link>
 			<router-link to="/exports" class="nav" active-class="active"><Icon name="download" /><span class="lbl">Exports</span>
 				<span class="badge" v-if="store.counts.approved">{{ store.counts.approved }}</span></router-link>
+			<router-link to="/close" class="nav" active-class="active"><Icon name="calendar" /><span class="lbl">Month close</span></router-link>
 			<div class="nav-h">Manage</div>
 			<router-link to="/overview" class="nav" active-class="active"><Icon name="chart" /><span class="lbl">Overview</span></router-link>
 			<router-link to="/templates" class="nav" active-class="active"><Icon name="layout" /><span class="lbl">Export Templates</span></router-link>
-			<a v-if="store.boot.is_checker" href="/desk/kpo-client" target="_blank" class="nav"><Icon name="users" /><span class="lbl">Client Playbooks</span><Icon name="external" style="margin-left:auto;width:13px" /></a>
+			<router-link to="/clients" class="nav" active-class="active"><Icon name="briefcase" /><span class="lbl">Clients</span></router-link>
+			<router-link v-if="store.boot.is_kpo_admin || store.boot.is_lead" to="/resources" class="nav" active-class="active"><Icon name="users" /><span class="lbl">Resources</span></router-link>
 			<a v-if="store.boot.is_admin" href="/desk" target="_blank" class="nav"><Icon name="settings" /><span class="lbl">Admin Desk</span><Icon name="external" style="margin-left:auto;width:13px" /></a>
 			<div class="spacer"></div>
 			<div class="me">
@@ -25,8 +28,8 @@
 			</div>
 		</aside>
 		<div class="main">
-			<Setup v-if="!store.boot.clients.length" />
-			<router-view v-else :key="$route.path" />
+			<Setup v-if="!store.boot.clients.length && !['/resources'].includes($route.path)" />
+			<router-view v-else :key="$route.path.split('/').slice(0, 2).join('/') + ($route.params.name || '')" />
 		</div>
 	</div>
 	<div class="toasts"><div v-for="t in store.toasts" :key="t.id" class="toast" :class="t.tone">{{ t.text }}</div></div>

@@ -52,13 +52,13 @@
    "fieldname": "model_light",
    "fieldtype": "Data",
    "label": "Model for Extraction / Classification",
-   "default": "claude-haiku-4-5"
+   "default": "claude-haiku-5-5"
   },
   {
    "fieldname": "model_heavy",
    "fieldtype": "Data",
    "label": "Model for Exceptions / Drafting",
-   "default": "claude-sonnet-4-5"
+   "default": "claude-sonnet-5-5"
   },
   {
    "fieldname": "bud_sb",
@@ -91,22 +91,26 @@
    "fieldname": "light_input_usd_per_mtok",
    "fieldtype": "Float",
    "label": "Light Model: Input USD per Million Tokens",
-   "description": "Enter from the provider's current price list."
+   "default": "0.10",
+   "description": "Check against the provider's current price list."
   },
   {
    "fieldname": "light_output_usd_per_mtok",
    "fieldtype": "Float",
-   "label": "Light Model: Output USD per Million Tokens"
+   "label": "Light Model: Output USD per Million Tokens",
+   "default": "0.50"
   },
   {
    "fieldname": "heavy_input_usd_per_mtok",
    "fieldtype": "Float",
-   "label": "Heavy Model: Input USD per Million Tokens"
+   "label": "Heavy Model: Input USD per Million Tokens",
+   "default": "2"
   },
   {
    "fieldname": "heavy_output_usd_per_mtok",
    "fieldtype": "Float",
-   "label": "Heavy Model: Output USD per Million Tokens"
+   "label": "Heavy Model: Output USD per Million Tokens",
+   "default": "10"
   },
   {
    "fieldname": "use_sb",
@@ -159,6 +163,18 @@
   {
    "role": "Junior Accountant",
    "read": 1
+  },
+  {
+   "role": "KPO Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
   }
  ],
  "sort_field": "modified",

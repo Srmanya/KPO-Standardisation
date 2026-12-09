@@ -65,6 +65,10 @@ def run(doc):
 	else:
 		_invoice(doc, client, party, checks, tol)
 
+	from contetra_kpo.kpo import quality
+
+	quality.run(doc, client, party, checks, tol)
+
 	doc.set("checks", [])
 	for r in checks.rows:
 		doc.append("checks", r)

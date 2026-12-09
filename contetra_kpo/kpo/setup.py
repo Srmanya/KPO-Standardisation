@@ -3,7 +3,7 @@ import json
 
 import frappe
 
-ROLES = ["Junior Accountant", "Project Owner", "Vertical Head"]
+ROLES = ["Junior Accountant", "Project Owner", "Vertical Head", "KPO Admin"]
 
 # Master data only. Review section codes, rates and thresholds against the
 # Income Tax Act in force for the period before go live; they are editable.
@@ -101,6 +101,7 @@ def after_install():
 def after_migrate():
 	make_roles()
 	make_tds_sections()
+	make_reporting_heads()
 	make_starter_templates()
 	make_workspace()
 	make_v16_navigation()
@@ -130,6 +131,17 @@ def make_tds_sections():
 				"notes": "Seeded default. Verify section reference, rate and threshold for the applicable year before use.",
 			}
 		).insert(ignore_permissions=True)
+
+
+def make_reporting_heads():
+	from contetra_kpo.kpo.coa import REPORTING_HEADS
+
+	for i, (head, statement, section, ltype, direct, keywords) in enumerate(REPORTING_HEADS, start=1):
+		values = {"statement": statement, "section": section, "ledger_type": ltype, "is_direct": direct, "sequence": i * 10, "keywords": keywords}
+		if frappe.db.exists("KPO Reporting Head", head):
+			frappe.db.set_value("KPO Reporting Head", head, values)
+		else:
+			frappe.get_doc(dict(doctype="KPO Reporting Head", head=head, **values)).insert(ignore_permissions=True)
 
 
 def make_starter_templates():

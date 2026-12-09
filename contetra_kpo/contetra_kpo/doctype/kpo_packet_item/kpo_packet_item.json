@@ -16,7 +16,10 @@
   "igst",
   "ledger",
   "cost_centre",
-  "coding_source"
+  "coding_source",
+  "dims",
+  "po_no",
+  "item_code"
  ],
  "fields": [
   {
@@ -97,6 +100,21 @@
    "read_only": 1,
    "in_list_view": 1,
    "columns": 1
+  },
+  {
+   "fieldname": "dims",
+   "fieldtype": "Small Text",
+   "label": "Dimensions (JSON)"
+  },
+  {
+   "fieldname": "po_no",
+   "fieldtype": "Data",
+   "label": "PO No"
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Data",
+   "label": "Item Code"
   }
  ],
  "index_web_pages_for_search": 0,

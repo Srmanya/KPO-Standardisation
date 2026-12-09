@@ -86,6 +86,9 @@ class KPOPacket(Document):
 			frappe.throw("Only packets in Ready for Review can be approved.")
 		assert_checker(self)
 		learn_from_packet(self)
+		from contetra_kpo.kpo.quality import record_invoiced
+
+		record_invoiced(self)
 		return self._transition("Approved", checker=frappe.session.user, approved_on=now_datetime(), is_overdue=0)
 
 	@frappe.whitelist()

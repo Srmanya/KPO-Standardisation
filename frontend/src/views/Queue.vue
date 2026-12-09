@@ -1,8 +1,8 @@
 <template>
 	<TopBar title="My Queue">
-		<div class="search"><Icon name="search" /><input class="input" v-model="search" placeholder="Search party, invoice no, packet" @input="debounced" /></div>
+		<div class="search"><Icon name="search" /><input class="input" v-model="search" placeholder="Search party, invoice no, entry" @input="debounced" /></div>
 		<button class="btn" @click="showBulk = true"><Icon name="upload" />Bulk upload</button>
-		<button class="btn primary" @click="showNew = true"><Icon name="plus" />New packet <kbd>N</kbd></button>
+		<button class="btn primary" @click="showNew = true"><Icon name="plus" />New entry <kbd>N</kbd></button>
 	</TopBar>
 	<div class="content">
 		<div class="stats">
@@ -17,7 +17,7 @@
 			</a>
 			<div class="grow"></div>
 			<select class="select" style="width:180px;margin-bottom:6px" v-model="ptype" @change="load">
-				<option value="">All document types</option>
+				<option value="">All modules</option>
 				<option v-for="t in store.boot.packet_types" :key="t">{{ t }}</option>
 			</select>
 		</div>
@@ -30,7 +30,7 @@
 			<table v-else class="tbl">
 				<thead><tr>
 					<th class="w1" v-if="selectable"><input type="checkbox" class="check" :checked="allSel" @change="toggleAll" /></th>
-					<th>Party / Document</th><th>Type</th><th>Client</th><th class="num">Amount</th><th>Status</th><th>SLA</th><th class="w1"></th>
+					<th>Party / Document</th><th>Module</th><th>Client</th><th class="num">Amount</th><th>Status</th><th>SLA</th><th class="w1"></th>
 				</tr></thead>
 				<tbody>
 					<tr v-for="r in rows" :key="r.name" class="click" :class="{ sel: sel.has(r.name) }" @click="open(r)">
@@ -58,12 +58,13 @@
 		</div>
 	</div>
 
-	<Modal v-if="showNew" title="New packet" @close="showNew = false">
+	<Modal v-if="showNew" title="New entry" @close="showNew = false">
 		<div class="grid">
 			<div class="field"><label>Client</label>
 				<select class="select" v-model="nw.client"><option v-for="c in store.boot.clients" :key="c.name" :value="c.name">{{ c.client_name }}</option></select></div>
-			<div class="field"><label>Document type</label>
-				<div class="row wrap"><button v-for="t in store.boot.packet_types" :key="t" class="btn sm" :class="{ primary: nw.type === t }" @click="nw.type = t">{{ t }}</button></div></div>
+			<div class="field"><label>Module</label>
+				<div class="row wrap"><button v-for="t in entryModules(nw.client)" :key="t" class="btn sm" :class="{ primary: nw.type === t }" @click="nw.type = t">{{ t }}</button></div>
+				<span class="hint">Modules are detected from the client's chart of accounts.</span></div>
 		</div>
 		<template #footer><button class="btn" @click="showNew = false">Cancel</button><button class="btn primary" :disabled="!nw.client" @click="createNew">Start</button></template>
 	</Modal>
@@ -73,14 +74,14 @@
 			<div class="grid g2">
 				<div class="field"><label>Client</label>
 					<select class="select" v-model="bk.client"><option v-for="c in store.boot.clients" :key="c.name" :value="c.name">{{ c.client_name }}</option></select></div>
-				<div class="field"><label>Document type</label>
+				<div class="field"><label>Module</label>
 					<select class="select" v-model="bk.type"><option v-for="t in ['Purchase Invoice','Sales Invoice','Debit Note','Credit Note','Expense Claim']" :key="t">{{ t }}</option></select></div>
 			</div>
-			<FileDrop title="Drop the filled upload file (xlsx or csv)" hint="One row per invoice line. Rows with the same party and invoice no become one packet." accept=".xlsx,.csv" :current="bk.fileName" @uploaded="(f) => { bk.file = f.file_url; bk.fileName = f.file_name; }" />
+			<FileDrop title="Drop the filled upload file (xlsx or csv)" hint="One row per invoice line. Rows with the same party and invoice no become one entry." accept=".xlsx,.csv" :current="bk.fileName" @uploaded="(f) => { bk.file = f.file_url; bk.fileName = f.file_name; }" />
 			<a class="btn sm" style="width:max-content" href="/api/method/contetra_kpo.kpo.bulk_upload.download_format"><Icon name="download" />Download the standard format</a>
 		</div>
 		<div v-else>
-			<div class="row" style="margin-bottom:12px"><StatusPill :status="bulkResult.status" /><b>{{ bulkResult.created }} packets created</b><span class="muted" v-if="bulkResult.skipped">· {{ bulkResult.skipped }} rows skipped</span></div>
+			<div class="row" style="margin-bottom:12px"><StatusPill :status="bulkResult.status" /><b>{{ bulkResult.created }} entries created</b><span class="muted" v-if="bulkResult.skipped">· {{ bulkResult.skipped }} rows skipped</span></div>
 			<pre class="mono" style="background:var(--row-hover);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:300px;overflow:auto;white-space:pre-wrap">{{ bulkResult.log }}</pre>
 		</div>
 		<template #footer>
@@ -129,14 +130,20 @@ const selectable = computed(() => ["todo", "returned", "exceptions"].includes(vi
 const allSel = computed(() => rows.value.length && rows.value.every((r) => sel.has(r.name)));
 const emptyText = computed(() => ({
 	todo: { big: "Nothing to do", sub: "New documents will show up here. Press N to key one in." },
-	returned: { big: "Nothing returned", sub: "Packets the checker sends back appear here with the reason." },
-	submitted: { big: "Nothing waiting", sub: "Packets you submit for review appear here." },
-	approved: { big: "No approved packets", sub: "" },
+	returned: { big: "Nothing returned", sub: "Entries the checker sends back appear here with the reason." },
+	submitted: { big: "Nothing waiting", sub: "Entries you submit for review appear here." },
+	approved: { big: "No approved entries", sub: "" },
 	exported: { big: "Nothing exported yet", sub: "" },
 	overdue: { big: "Nothing past SLA", sub: "Good." },
-	exceptions: { big: "No errors", sub: "Every open packet passes its checks." },
+	exceptions: { big: "No errors", sub: "Every open entry passes its checks." },
 }[view.value] || { big: "Nothing here", sub: "" }));
 
+function entryModules(client) {
+	const c = store.boot.clients.find((x) => x.name === client);
+	const mods = (c && c.modules) || [];
+	const list = store.boot.packet_types.filter((t) => !mods.length || mods.includes(t));
+	return list.length ? list : store.boot.packet_types;
+}
 const clientName = (c) => store.boot.clients.find((x) => x.name === c)?.client_name || c;
 function setView(v) { view.value = v; sel.clear(); router.replace({ query: { view: v } }); load(); }
 async function load() {

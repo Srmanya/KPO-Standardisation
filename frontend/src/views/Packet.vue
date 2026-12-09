@@ -31,7 +31,7 @@
 				<img v-else-if="attachment && isImg" :src="attachment.url" class="viewer img" />
 				<div v-else-if="attachment" class="empty"><div class="big">{{ attachment.name }}</div><a :href="attachment.url" target="_blank" class="btn mt">Open file</a></div>
 				<div v-else class="pk-drop">
-					<FileDrop v-if="P.editable" title="Drop the invoice here" hint="PDF or image. It stays with this packet for the checker." accept=".pdf,image/*"
+					<FileDrop v-if="P.editable" title="Drop the invoice here" hint="PDF or image. It stays with this entry for the checker." accept=".pdf,image/*"
 						:target="d.name ? { doctype: 'KPO Packet', docname: d.name, fieldname: 'attachment' } : {}" @uploaded="(x) => (f.attachment = x.file_url)" />
 					<div v-else class="empty"><div class="big">No document attached</div></div>
 				</div>
@@ -93,6 +93,8 @@
 									<option :value="null">{{ P.party?.tds_section ? 'From party (' + P.party.tds_section + ')' : 'None' }}</option>
 									<option v-for="t in tdsList" :key="t.name" :value="t.name">{{ t.name }} · {{ t.nature }}</option>
 								</select></div>
+							<div class="field" v-if="hasPO"><label>PO no</label>
+								<input class="input" v-model="f.po_no" :readonly="!P.editable" :class="{ err: bad('po_no') }" placeholder="For PO and GRN match" /></div>
 							<div class="field" style="justify-content:flex-end"><label class="check"><input type="checkbox" v-model="f.reverse_charge" :true-value="1" :false-value="0" :disabled="!P.editable" />Reverse charge</label></div>
 						</template>
 					</div>
@@ -102,14 +104,18 @@
 				<div class="card" v-if="!isJV">
 					<div class="card-h"><h3>Lines</h3><span class="muted">Leave tax blank to compute from GST %</span><div class="grow"></div>
 						<button v-if="P.editable" class="btn sm" @click="addItem"><Icon name="plus" />Add line</button></div>
-					<div class="items-wrap"><table class="tbl dense items">
-						<colgroup><col style="width:auto;min-width:160px" /><col style="width:96px" /><col style="width:120px" /><col style="width:78px" /><col style="width:100px" /><col style="width:100px" /><col style="width:100px" /><col style="width:200px" /><col style="width:40px" /></colgroup>
-						<thead><tr><th>Description</th><th>HSN/SAC</th><th class="num">Taxable</th><th class="num">GST %</th>
-							<th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th>Ledger</th><th></th></tr></thead>
+					<div class="items-wrap"><table class="tbl dense items" :style="{ minWidth: 880 + (hasPO ? 184 : 0) + dims.length * 150 + 'px' }">
+						<colgroup><col style="width:auto;min-width:160px" /><col style="width:96px" /><template v-if="hasPO"><col style="width:84px" /><col style="width:100px" /></template><col style="width:120px" /><col style="width:78px" /><col style="width:100px" /><col style="width:100px" /><col style="width:100px" /><col style="width:200px" /><col v-for="dm in dims" :key="dm.name" style="width:150px" /><col style="width:40px" /></colgroup>
+						<thead><tr><th>Description</th><th>HSN/SAC</th><template v-if="hasPO"><th class="num">Qty</th><th class="num">Rate</th></template><th class="num">Taxable</th><th class="num">GST %</th>
+							<th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th>Ledger</th><th v-for="dm in dims" :key="dm.name">{{ dm.name }}</th><th></th></tr></thead>
 						<tbody>
 							<tr v-for="(it, i) in f.items" :key="i" :class="{ rowbad: badLine(i + 1) }">
 								<td><input class="input" v-model="it.description" :readonly="!P.editable" /></td>
 								<td><input class="input" v-model="it.hsn_sac" :readonly="!P.editable" /></td>
+								<template v-if="hasPO">
+									<td><input class="input num" type="number" step="0.001" v-model.number="it.qty" :readonly="!P.editable" @change="lineAmt(it)" /></td>
+									<td><input class="input num" type="number" step="0.01" v-model.number="it.rate" :readonly="!P.editable" @change="lineAmt(it)" /></td>
+								</template>
 								<td><input class="input num" type="number" step="0.01" v-model.number="it.taxable_value" :readonly="!P.editable" /></td>
 								<td><select class="select" v-model.number="it.gst_rate" :disabled="!P.editable"><option v-for="r in RATES" :key="r" :value="r">{{ r }}</option></select></td>
 								<td><input class="input num" type="number" step="0.01" v-model.number="it.cgst" :readonly="!P.editable" :class="{ err: badTax(i + 1) }" /></td>
@@ -118,6 +124,8 @@
 								<td><Combo v-model="it.ledger" :label="ledgerLabel(it.ledger)" :fetcher="fetchLedger" :readonly="!P.editable" :error="badLedger(i + 1)" placeholder="Auto from rules"
 									@picked="(o) => { if (o) { labels[o.value] = o.label; it.coding_source = 'Manual'; } }" />
 									<div class="src" v-if="it.coding_source && it.ledger">{{ it.coding_source }}</div></td>
+								<td v-for="dm in dims" :key="dm.name"><select class="select" v-model="it._dims[dm.name]" :disabled="!P.editable" :class="{ err: badDim(i + 1, dm.name) }">
+									<option :value="undefined">{{ dm.required_for === 'Not mandatory' ? '' : 'Select' }}</option><option v-for="v in dm.values" :key="v" :value="v">{{ v }}</option></select></td>
 								<td class="w1"><button v-if="P.editable && f.items.length > 1" class="btn ghost sm" @click="f.items.splice(i, 1)"><Icon name="trash" /></button></td>
 							</tr>
 						</tbody>
@@ -130,12 +138,14 @@
 						<span class="nums" :class="Math.abs(jvDr - jvCr) < 0.01 ? 'pill green plain' : 'pill red plain'">Dr {{ money(jvDr) }} · Cr {{ money(jvCr) }}</span>
 						<button v-if="P.editable" class="btn sm" @click="f.lines.push({ ledger: null, debit: 0, credit: 0, narration: '' })"><Icon name="plus" />Add line</button></div>
 					<table class="tbl dense items">
-						<thead><tr><th style="width:38%">Ledger</th><th class="num" style="width:16%">Debit</th><th class="num" style="width:16%">Credit</th><th>Narration</th><th class="w1"></th></tr></thead>
+						<thead><tr><th style="width:34%">Ledger</th><th class="num" style="width:15%">Debit</th><th class="num" style="width:15%">Credit</th><th v-for="dm in dims" :key="dm.name">{{ dm.name }}</th><th>Narration</th><th class="w1"></th></tr></thead>
 						<tbody>
 							<tr v-for="(ln, i) in f.lines" :key="i" :class="{ rowbad: badLine(i + 1) }">
 								<td><Combo v-model="ln.ledger" :label="ledgerLabel(ln.ledger)" :fetcher="fetchLedger" :readonly="!P.editable" :error="badLedger(i + 1)" @picked="(o) => o && (labels[o.value] = o.label)" /></td>
 								<td><input class="input num" type="number" step="0.01" v-model.number="ln.debit" :readonly="!P.editable" /></td>
 								<td><input class="input num" type="number" step="0.01" v-model.number="ln.credit" :readonly="!P.editable" /></td>
+								<td v-for="dm in dims" :key="dm.name"><select class="select" v-model="ln._dims[dm.name]" :disabled="!P.editable" :class="{ err: badDim(i + 1, dm.name) }">
+									<option :value="undefined"></option><option v-for="v in dm.values" :key="v" :value="v">{{ v }}</option></select></td>
 								<td><input class="input" v-model="ln.narration" :readonly="!P.editable" /></td>
 								<td class="w1"><button v-if="P.editable && f.lines.length > 2" class="btn ghost sm" @click="f.lines.splice(i, 1)"><Icon name="trash" /></button></td>
 							</tr>
@@ -250,6 +260,8 @@ const view = route.query.view || (store.boot.is_checker ? "review" : "todo");
 
 const isNew = computed(() => !route.params.name);
 const d = computed(() => P.value?.doc || {});
+const dims = computed(() => P.value?.dimensions || []);
+const hasPO = computed(() => f.packet_type === "Purchase Invoice" && (store.boot.clients.find((c) => c.name === f.client)?.modules || []).includes("PO and GRN Matching"));
 const isJV = computed(() => ["Payroll JV", "Journal"].includes(f.packet_type));
 const checks = computed(() => [...(d.value.checks || [])].sort((a, b) => sev(a) - sev(b)));
 const sev = (c) => (c.severity === "Error" && !c.overridden ? 0 : c.severity === "Warning" ? 1 : c.overridden ? 2 : 3);
@@ -260,26 +272,27 @@ const isImg = computed(() => /\.(png|jpe?g|webp|gif)$/i.test(f.attachment || "")
 const partyType = computed(() => (["Sales Invoice", "Credit Note"].includes(f.packet_type) ? "Customer" : f.packet_type === "Expense Claim" ? "Employee" : "Supplier"));
 const partyLabel = computed(() => ({ Customer: "Customer", Employee: "Employee", Supplier: "Supplier" }[partyType.value]));
 const autoPos = computed(() => (partyType.value === "Supplier" || partyType.value === "Employee" ? P.value?.client?.state_code : (f.party_gstin || "").slice(0, 2) || P.value?.client?.state_code) || "client state");
-const heading = computed(() => (isNew.value ? `New ${f.packet_type || "packet"}` : [partyName.value || d.value.packet_type, d.value.document_no].filter(Boolean).join(" · ")));
+const heading = computed(() => (isNew.value ? `New ${f.packet_type || "entry"}` : [partyName.value || d.value.packet_type, d.value.document_no].filter(Boolean).join(" · ")));
 const ties = computed(() => !openErrors.value.some((c) => c.check_code === "TOTAL_MISMATCH"));
 const jvDr = computed(() => (f.lines || []).reduce((a, l) => a + (Number(l.debit) || 0), 0));
 const jvCr = computed(() => (f.lines || []).reduce((a, l) => a + (Number(l.credit) || 0), 0));
 const lockText = computed(() => ({ "Ready for Review": "Locked while with the checker", Approved: "Approved: locked", Exported: "Exported: locked" }[d.value.status] || ""));
 const dirty = computed(() => P.value && P.value.editable && JSON.stringify(payload()) !== snapshot.value);
 
-const FIELD_FOR = { PARTY_MISSING: "party", PARTY_CLIENT: "party", GSTIN_INVALID: "party_gstin", GSTIN_MASTER: "party_gstin", DUPLICATE_DOC: "document_no", TOTAL_MISMATCH: "document_total", TOTAL_NOT_KEYED: "document_total", PERIOD_LOCKED: "posting_date", FUTURE_DATE: "posting_date", OLD_DOCUMENT: "document_date" };
+const FIELD_FOR = { PO_UNKNOWN: "po_no", PO_SUPPLIER: "po_no", PO_MISSING: "po_no", DATE_ORDER: "posting_date", PAN_GSTIN: "party_gstin", PARTY_MISSING: "party", PARTY_CLIENT: "party", GSTIN_INVALID: "party_gstin", GSTIN_MASTER: "party_gstin", DUPLICATE_DOC: "document_no", TOTAL_MISMATCH: "document_total", TOTAL_NOT_KEYED: "document_total", PERIOD_LOCKED: "posting_date", FUTURE_DATE: "posting_date", OLD_DOCUMENT: "document_date" };
 const bad = (field) => openErrors.value.some((c) => FIELD_FOR[c.check_code] === field) || (field === "document_date" && openErrors.value.some((c) => c.message.startsWith("Document date")));
 const lineNo = (c) => { const m = /^(?:Journal line|Line) (\d+):/.exec(c.message); return m ? Number(m[1]) : null; };
 const badLine = (n) => openErrors.value.some((c) => lineNo(c) === n);
 const badTax = (n) => openErrors.value.some((c) => lineNo(c) === n && ["TAX_TYPE", "GST_ARITH", "CGST_SGST"].includes(c.check_code));
-const badLedger = (n) => openErrors.value.some((c) => lineNo(c) === n && c.check_code === "UNCODED");
+const badDim = (n, name) => openErrors.value.some((c) => lineNo(c) === n && ["DIM_MISSING", "DIM_VALUE"].includes(c.check_code) && c.message.includes(name));
+const badLedger = (n) => openErrors.value.some((c) => lineNo(c) === n && ["UNCODED", "LEDGER_NATURE", "LEDGER_INACTIVE", "SUSPENSE"].includes(c.check_code));
 const ledgerLabel = (n) => (n ? labels[n] || n : "");
 
 function payload() {
 	const p = { name: d.value.name || null };
-	for (const k of ["client", "packet_type", "party", "party_gstin", "place_of_supply", "reverse_charge", "document_no", "document_date", "posting_date", "narration", "document_total", "tds_section", "attachment"]) p[k] = f[k] ?? null;
-	p.items = (f.items || []).map((it) => ({ description: it.description || null, hsn_sac: it.hsn_sac || null, qty: it.qty || 1, rate: it.rate || null, taxable_value: num(it.taxable_value), gst_rate: num(it.gst_rate), cgst: num(it.cgst), sgst: num(it.sgst), igst: num(it.igst), ledger: it.ledger || null, cost_centre: it.cost_centre || null, coding_source: it.ledger ? it.coding_source || null : null }));
-	if (isJV.value) p.lines = (f.lines || []).map((l) => ({ ledger: l.ledger || null, debit: num(l.debit), credit: num(l.credit), party: l.party || null, narration: l.narration || null }));
+	for (const k of ["client", "packet_type", "party", "party_gstin", "place_of_supply", "reverse_charge", "document_no", "document_date", "posting_date", "narration", "document_total", "tds_section", "attachment", "po_no"]) p[k] = f[k] ?? null;
+	p.items = (f.items || []).map((it) => ({ description: it.description || null, hsn_sac: it.hsn_sac || null, qty: it.qty || 1, rate: it.rate || null, taxable_value: num(it.taxable_value), gst_rate: num(it.gst_rate), cgst: num(it.cgst), sgst: num(it.sgst), igst: num(it.igst), ledger: it.ledger || null, cost_centre: it.cost_centre || null, coding_source: it.ledger ? it.coding_source || null : null, dims: dimsJson(it._dims), po_no: it.po_no || null, item_code: it.item_code || null }));
+	if (isJV.value) p.lines = (f.lines || []).map((l) => ({ ledger: l.ledger || null, debit: num(l.debit), credit: num(l.credit), party: l.party || null, narration: l.narration || null, dims: dimsJson(l._dims) }));
 	return p;
 }
 const num = (v) => (v === "" || v === null || v === undefined ? 0 : Number(v));
@@ -289,15 +302,21 @@ function hydrate(res) {
 	const doc = res.doc;
 	Object.assign(labels, Object.fromEntries(Object.entries(res.ledgers || {}).map(([k, v]) => [k, v.label])));
 	for (const k of ["client", "packet_type", "party", "party_gstin", "place_of_supply", "reverse_charge", "document_no", "document_date", "posting_date", "narration", "document_total", "tds_section", "attachment"]) f[k] = doc[k] ?? null;
-	f.items = (doc.items || []).map((it) => ({ ...it }));
+	f.items = (doc.items || []).map((it) => ({ ...it, _dims: parseDims(it.dims) }));
 	if (!f.items.length && !["Payroll JV", "Journal"].includes(doc.packet_type)) f.items = [blankItem()];
-	f.lines = (doc.lines || []).map((l) => ({ ...l }));
-	if (["Payroll JV", "Journal"].includes(doc.packet_type) && f.lines.length < 2) while (f.lines.length < 2) f.lines.push({ ledger: null, debit: 0, credit: 0, narration: "" });
+	f.lines = (doc.lines || []).map((l) => ({ ...l, _dims: parseDims(l.dims) }));
+	if (["Payroll JV", "Journal"].includes(doc.packet_type) && f.lines.length < 2) while (f.lines.length < 2) f.lines.push({ ledger: null, debit: 0, credit: 0, narration: "", _dims: {} });
 	partyName.value = res.party?.party_name || doc.party_name || "";
 	overrides.value = [];
 	snapshot.value = JSON.stringify(payload());
 }
-const blankItem = () => ({ description: "", hsn_sac: "", taxable_value: null, gst_rate: 18, cgst: null, sgst: null, igst: null, ledger: null });
+const blankItem = () => {
+	const last = (f.items || [])[f.items.length - 1];
+	return { description: "", hsn_sac: "", qty: 1, rate: null, taxable_value: null, gst_rate: 18, cgst: null, sgst: null, igst: null, ledger: null, _dims: last ? { ...last._dims } : {} };
+};
+function parseDims(v) { try { return v ? JSON.parse(v) : {}; } catch (e) { return {}; } }
+function dimsJson(o) { const c = Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v)); return Object.keys(c).length ? JSON.stringify(c) : null; }
+function lineAmt(it) { if (it.qty && it.rate) it.taxable_value = Math.round(it.qty * it.rate * 100) / 100; }
 const addItem = () => f.items.push(blankItem());
 
 async function load() {
@@ -305,7 +324,8 @@ async function load() {
 		const client = route.query.client || store.client || store.boot.clients[0]?.name;
 		const ptype = route.query.type || "Purchase Invoice";
 		const cl = store.boot.clients.find((c) => c.name === client);
-		hydrate({ doc: { client, packet_type: ptype, status: "Draft", items: [], lines: [], checks: [] }, ledgers: {}, party: null, editable: true, can_override: false, actions: [], events: [], client: { client_name: cl?.client_name, erp_system: cl?.erp_system } });
+		const dimsDef = await call("client_dims", { client }).catch(() => []);
+		hydrate({ doc: { client, packet_type: ptype, status: "Draft", items: [], lines: [], checks: [] }, ledgers: {}, party: null, editable: true, can_override: false, actions: [], events: [], dimensions: dimsDef, client: { client_name: cl?.client_name, erp_system: cl?.erp_system } });
 		nextTick(() => partyRef.value?.focus());
 	} else {
 		hydrate(await call("get_packet", { name: route.params.name }));
@@ -360,7 +380,7 @@ async function doReturn() {
 }
 async function act(a) { try { hydrate(await call("packet_action", { name: d.value.name, action: a })); } catch (e) { toast(e.message, "err"); } }
 async function del() {
-	if (!confirm("Delete this packet? This cannot be undone.")) return;
+	if (!confirm("Delete this entry? This cannot be undone.")) return;
 	try { await call("packet_action", { name: d.value.name, action: "delete" }); toast("Deleted"); back(); } catch (e) { toast(e.message, "err"); }
 }
 function override(c) { ovr.value = c; ovrNote.value = ""; }

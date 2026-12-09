@@ -5,7 +5,7 @@ clients where they are the Project Owner or listed in the client team.
 """
 import frappe
 
-OPEN_ROLES = {"System Manager", "Vertical Head", "Administrator"}
+OPEN_ROLES = {"System Manager", "Vertical Head", "KPO Admin", "Administrator"}
 
 
 def is_unrestricted(user=None):

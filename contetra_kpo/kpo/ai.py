@@ -135,36 +135,56 @@ def _pdf_text(file_url, max_chars=6000):
 		return ""
 
 
-EXTRACT_SYSTEM = """You extract Indian GST invoice data for an accounting team.
-Return ONLY JSON with keys: party_name, party_gstin, document_no, document_date (YYYY-MM-DD),
-place_of_supply (2 digit state code), document_total, items: [{description, hsn_sac, qty, rate,
-taxable_value, gst_rate, cgst, sgst, igst}]. Use null when a value is not on the document.
-Never compute or guess amounts that are not printed."""
+EXTRACT_SYSTEM = """You read Indian GST invoices, bills, credit notes and expense receipts for an accounting team.
+Reply ONLY with JSON:
+{"document_type": "invoice|credit note|debit note|receipt|other",
+ "seller_name", "seller_gstin", "buyer_name", "buyer_gstin",
+ "document_no", "document_date": "YYYY-MM-DD", "place_of_supply": "2 digit state code",
+ "po_no", "reverse_charge": true|false, "document_total",
+ "items": [{"description", "hsn_sac", "qty", "rate", "taxable_value", "gst_rate", "cgst", "sgst", "igst"}]}
+Use null for anything not printed. Never compute or guess amounts that are not printed."""
+
+
+def extract_document(file_url, client=None, packet=None):
+	"""Extraction agent. Text layer first (cheap); the PDF or image itself only when there is no text."""
+	import base64
+
+	f = frappe.get_doc("File", {"file_url": file_url})
+	content = f.get_content() or b""
+	name = (f.file_name or "").lower()
+	blocks = None
+	if name.endswith(".pdf"):
+		text = _pdf_text(file_url)
+		if text.strip():
+			blocks = text
+		else:
+			blocks = [{"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": base64.b64encode(content).decode()}},
+				{"type": "text", "text": "Extract this document."}]
+	elif name.endswith((".png", ".jpg", ".jpeg", ".webp")):
+		mt = "image/png" if name.endswith(".png") else "image/webp" if name.endswith(".webp") else "image/jpeg"
+		blocks = [{"type": "image", "source": {"type": "base64", "media_type": mt, "data": base64.b64encode(content).decode()}},
+			{"type": "text", "text": "Extract this document."}]
+	else:
+		raise AIDisabled("Only PDF and image files can be read.")
+	out = call("extraction", EXTRACT_SYSTEM, blocks, client=client, packet=packet, max_tokens=1500)
+	return json.loads(out[out.find("{"): out.rfind("}") + 1])
 
 
 @frappe.whitelist()
 def extract_packet(packet):
-	"""Extraction agent: fills an empty packet from its attached PDF."""
+	"""Fills an empty entry from its attached document."""
+	from contetra_kpo.kpo.inbox import apply_extraction
+
 	doc = frappe.get_doc("KPO Packet", packet)
 	doc.check_permission("write")
 	if not doc.attachment:
 		frappe.throw("Attach the source document first.")
 	if doc.get("items"):
-		frappe.throw("Packet already has lines; extraction only fills empty packets.")
-	text = _pdf_text(doc.attachment)
-	if not text.strip():
-		frappe.throw("No text layer in this PDF. Scanned images need OCR, which is not enabled.")
+		frappe.throw("Entry already has lines; extraction only fills empty entries.")
 	try:
-		out = call("extraction", EXTRACT_SYSTEM, text, client=doc.client, packet=doc.name)
+		data = extract_document(doc.attachment, client=doc.client, packet=doc.name)
 	except AIDisabled as e:
 		frappe.throw(str(e))
-	data = json.loads(out[out.find("{") : out.rfind("}") + 1])
-	for k in ("party_gstin", "document_no", "document_date", "place_of_supply", "document_total"):
-		if data.get(k) and not doc.get(k):
-			doc.set(k, data[k])
-	if data.get("party_gstin") and not doc.party:
-		doc.party = frappe.db.get_value("KPO Party", {"client": doc.client, "gstin": data["party_gstin"]})
-	for it in data.get("items") or []:
-		doc.append("items", {k: it.get(k) for k in ("description", "hsn_sac", "qty", "rate", "taxable_value", "gst_rate", "cgst", "sgst", "igst")})
+	apply_extraction(doc, data)
 	doc.save()
 	return doc.name

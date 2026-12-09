@@ -15,12 +15,12 @@
 					</div>
 				</div>
 			</div>
-			<div v-else class="card"><div class="empty"><div class="big">Nothing waiting</div><div>Approved packets show up here, grouped by client and type.</div></div></div>
+			<div v-else class="card"><div class="empty"><div class="big">Nothing waiting</div><div>Approved entries show up here, grouped by client and type.</div></div></div>
 
 			<h3 class="sec" style="margin-top:26px">History</h3>
 			<div class="card" style="overflow:hidden">
 				<table class="tbl">
-					<thead><tr><th>Batch</th><th>Client</th><th>Type</th><th>Template</th><th class="num">Packets</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+					<thead><tr><th>Batch</th><th>Client</th><th>Module</th><th>Template</th><th class="num">Entries</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
 					<tbody>
 						<tr v-for="b in E.batches" :key="b.name">
 							<td><div class="mono">{{ b.name }}</div><div class="cellsub">{{ date(b.from_date) }} to {{ date(b.to_date) }} · {{ userName(b.owner) }}</div></td>
@@ -48,10 +48,10 @@
 				<span class="hint">Change columns under Export Templates.</span></div>
 			<div class="grid g2"><div class="field"><label>Posting date from</label><input type="date" class="input" v-model="nw.from_date" /></div>
 				<div class="field"><label>to</label><input type="date" class="input" v-model="nw.to_date" /></div></div>
-			<div class="hint">Every approved packet in this range goes into one file and is locked as Exported, so nothing can go out twice.</div>
+			<div class="hint">Every approved entry in this range goes into one file and is locked as Exported, so nothing can go out twice.</div>
 		</div>
 		<div v-else class="empty" style="padding:20px">
-			<div class="big" style="color:var(--green-d)">File ready: {{ done.packet_count }} packets</div>
+			<div class="big" style="color:var(--green-d)">File ready: {{ done.packet_count }} entries</div>
 			<a :href="done.export_file" class="btn primary mt"><Icon name="download" />Download</a>
 			<div class="mt t2">Upload it in {{ erp(nw.client) }}, then mark the batch as uploaded with the ERP reference.</div>
 		</div>
@@ -96,7 +96,7 @@ async function uploaded(b) {
 	try { await call("export_action", { name: b.name, action: "uploaded", erp_reference: ref_ }); toast("Marked as uploaded"); load(); } catch (e) { toast(e.message, "err"); }
 }
 async function cancel(b) {
-	if (!confirm("Release these packets back to Approved? Only do this if the upload failed.")) return;
+	if (!confirm("Release these entries back to Approved? Only do this if the upload failed.")) return;
 	try { await call("export_action", { name: b.name, action: "cancel" }); toast("Batch cancelled"); load(); } catch (e) { toast(e.message, "err"); }
 }
 watch(() => store.client, load);

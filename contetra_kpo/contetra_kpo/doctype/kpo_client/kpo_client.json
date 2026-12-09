@@ -42,7 +42,18 @@
   "amount_tolerance",
   "learn_after",
   "cb5",
-  "max_document_age_days"
+  "max_document_age_days",
+  "po_sb",
+  "po_required",
+  "po_rate_tolerance",
+  "po_qty_tolerance",
+  "setup_sb",
+  "setup_status",
+  "setup_completed_by",
+  "setup_completed_on",
+  "email_alias",
+  "cb6",
+  "modules"
  ],
  "fields": [
   {
@@ -266,6 +277,71 @@
    "fieldtype": "Int",
    "label": "Warn if Document Older Than (days)",
    "default": "180"
+  },
+  {
+   "fieldname": "po_sb",
+   "fieldtype": "Section Break",
+   "label": "Purchase order matching"
+  },
+  {
+   "fieldname": "po_required",
+   "fieldtype": "Check",
+   "label": "Every purchase needs a PO"
+  },
+  {
+   "fieldname": "po_rate_tolerance",
+   "fieldtype": "Percent",
+   "label": "Rate tolerance vs PO (%)",
+   "default": "2"
+  },
+  {
+   "fieldname": "po_qty_tolerance",
+   "fieldtype": "Percent",
+   "label": "Quantity tolerance vs GRN (%)",
+   "default": "0"
+  },
+  {
+   "fieldname": "setup_sb",
+   "fieldtype": "Section Break",
+   "label": "Setup"
+  },
+  {
+   "fieldname": "setup_status",
+   "fieldtype": "Select",
+   "label": "Setup Status",
+   "options": "Setup in progress\nLive",
+   "default": "Setup in progress",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "setup_completed_by",
+   "fieldtype": "Link",
+   "label": "Setup Completed By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "setup_completed_on",
+   "fieldtype": "Datetime",
+   "label": "Setup Completed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "email_alias",
+   "fieldtype": "Data",
+   "label": "Inbox email alias",
+   "description": "For when email intake is switched on, e.g. acme.kpo@contetra.com"
+  },
+  {
+   "fieldname": "cb6",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "modules",
+   "fieldtype": "Table",
+   "label": "Modules (auto detected)",
+   "options": "KPO Client Module",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
@@ -314,6 +390,18 @@
    "report": 1,
    "export": 1,
    "print": 1
+  },
+  {
+   "role": "KPO Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
   }
  ],
  "sort_field": "modified",

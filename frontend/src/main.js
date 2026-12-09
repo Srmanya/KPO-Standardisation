@@ -11,6 +11,11 @@ import BankRecon from "./views/BankRecon.vue";
 import GstRecon from "./views/GstRecon.vue";
 import Exports from "./views/Exports.vue";
 import Templates from "./views/Templates.vue";
+import Inbox from "./views/Inbox.vue";
+import Resources from "./views/Resources.vue";
+import ClientSetup from "./views/ClientSetup.vue";
+import Clients from "./views/Clients.vue";
+import MonthClose from "./views/MonthClose.vue";
 import { store } from "./store";
 
 const routes = [
@@ -26,6 +31,12 @@ const routes = [
 	{ path: "/exports", component: Exports, meta: { title: "Exports" } },
 	{ path: "/templates", component: Templates, meta: { title: "Export Templates" } },
 	{ path: "/templates/:name", component: Templates, meta: { title: "Export Templates" } },
+	{ path: "/inbox", component: Inbox, meta: { title: "Inbox" } },
+	{ path: "/resources", component: Resources, meta: { title: "Resources" } },
+	{ path: "/clients", component: Clients, meta: { title: "Clients" } },
+	{ path: "/setup/:name", component: ClientSetup, meta: { title: "Client setup" } },
+	{ path: "/close", component: MonthClose, meta: { title: "Month close" } },
+	{ path: "/close/:name", component: MonthClose, meta: { title: "Month close" } },
 ];
 
 const router = createRouter({ history: createWebHashHistory(), routes });

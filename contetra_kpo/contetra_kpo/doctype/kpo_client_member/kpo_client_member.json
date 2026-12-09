@@ -6,7 +6,8 @@
  "engine": "InnoDB",
  "field_order": [
   "user",
-  "member_role"
+  "member_role",
+  "allocation_pct"
  ],
  "fields": [
   {
@@ -23,6 +24,13 @@
    "label": "Role",
    "options": "Junior Accountant\nProject Owner",
    "default": "Junior Accountant",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "allocation_pct",
+   "fieldtype": "Percent",
+   "label": "Allocation %",
+   "default": "100",
    "in_list_view": 1
   }
  ],

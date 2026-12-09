@@ -108,7 +108,7 @@ async function act(action, reason) {
 	busy.value = action;
 	try {
 		R.value = await call("recon_action", { kind: "bank", name: d.value.name, action, reason });
-		toast({ run: "Matched", packets: "Journal packets created in the queue", submit: "Submitted for review", approve: "Approved", return: "Returned" }[action]);
+		toast({ run: "Matched", packets: "Journal entries created in the queue", submit: "Submitted for review", approve: "Approved", return: "Returned" }[action]);
 	} catch (e) { toast(e.message, "err", 7000); } finally { busy.value = false; }
 }
 function ret() { const r = prompt("What needs fixing?"); if (r) act("return", r); }

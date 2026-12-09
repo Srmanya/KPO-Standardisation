@@ -96,6 +96,7 @@ def create_demo(reset=0):
 	frappe.db.commit()
 	_bank_reco("ACME")
 	_gst_reco("ACME")
+	_month_close("ACME")
 	frappe.db.commit()
 	print("Demo ready. Users (password Demo@12345):", ", ".join(u[0] for u in USERS))
 
@@ -103,11 +104,14 @@ def create_demo(reset=0):
 def _reset():
 	for dt in [
 		"KPO Export Batch", "KPO Bank Reconciliation", "KPO GST Reconciliation", "KPO Bulk Upload",
-		"KPO Packet", "KPO Coding Rule", "KPO Token Ledger",
+		"KPO Packet", "KPO Coding Rule", "KPO Token Ledger", "KPO Month Close", "KPO Inbox Item",
 	]:
 		frappe.db.delete(dt)
 	for c in CLIENTS:
 		frappe.db.delete("KPO Party", {"client": c["client_code"]})
+		frappe.db.delete("KPO PO Line", {"client": c["client_code"]})
+		for d in frappe.get_all("KPO Dimension", filters={"client": c["client_code"]}, pluck="name"):
+			frappe.delete_doc("KPO Dimension", d, force=True, ignore_permissions=True)
 		if frappe.db.exists("KPO Client", c["client_code"]):
 			frappe.db.set_value("KPO Client", c["client_code"], {f: None for f in (
 				"input_cgst_ledger", "input_sgst_ledger", "input_igst_ledger", "output_cgst_ledger", "output_sgst_ledger",
@@ -183,6 +187,31 @@ def _client(c):
 				"credit_days": 30 if msme else 60,
 			}
 		).insert(ignore_permissions=True)
+	# chart classification, dimensions, PO register, modules
+	from contetra_kpo.kpo import coa
+
+	for l in frappe.get_all("KPO Ledger", filters={"client": code}, fields=["name", "ledger_name"]):
+		head, _t, _c = coa.classify(l.ledger_name)
+		if head:
+			frappe.db.set_value("KPO Ledger", l.name, {"reporting_head": head, "mapping_source": "Rule"})
+	if not frappe.db.exists("KPO Dimension", {"client": code}):
+		if code == "ACME":
+			frappe.get_doc({"doctype": "KPO Dimension", "client": code, "dimension_name": "Cost Centre", "required_for": "Expense ledgers",
+				"values": [{"value": v} for v in ("Head Office", "Pune Plant", "Mumbai Depot")]}).insert(ignore_permissions=True)
+		else:
+			frappe.get_doc({"doctype": "KPO Dimension", "client": code, "dimension_name": "Profit Centre", "required_for": "Not mandatory",
+				"values": [{"value": v} for v in ("Retail", "Online")]}).insert(ignore_permissions=True)
+	if code == "ACME" and not frappe.db.exists("KPO PO Line", {"client": code}):
+		deccan = frappe.db.get_value("KPO Party", {"client": code, "party_name": "Deccan Agro Traders"})
+		for po, desc, qty, rate, rec in (("PO-1001", "Wheat flour 50kg", 2400, 50, 2400), ("PO-1002", "Sugar 50kg", 2000, 43, 1500)):
+			frappe.get_doc({"doctype": "KPO PO Line", "client": code, "po_no": po, "po_date": add_days(nowdate(), -40), "party": deccan,
+				"supplier_name": "Deccan Agro Traders", "description": desc, "qty": qty, "rate": rate, "amount": qty * rate, "received_qty": rec}).insert(ignore_permissions=True)
+	coa.detect_modules(code)
+	cl.reload()
+	cl.email_alias = f"{code.lower()}.kpo@contetra.com"
+	cl.setup_status = "Live"
+	cl.save(ignore_permissions=True)
+
 	# keyword rules the bank reco uses for bank only items
 	for kw, ledger in (("CHRG", "Bank Charges"), ("INT CR", "Interest Income"), ("CHARGES", "Bank Charges")):
 		if not frappe.db.exists("KPO Coding Rule", {"client": code, "keyword": kw}):
@@ -229,15 +258,22 @@ def _packets(code):
 		p.insert()
 		return p
 
-	def it(desc, tv, rate, ledger=None):
-		return {"description": desc, "taxable_value": tv, "gst_rate": rate, "ledger": _ledger(code, ledger) if ledger else None}
+	def it(desc, tv, gst_rate, ledger=None, **kw):
+		row = {"description": desc, "taxable_value": tv, "gst_rate": gst_rate, "ledger": _ledger(code, ledger) if ledger else None,
+			"hsn_sac": "9965" if gst_rate else None}
+		if code == "ACME":
+			row["dims"] = json.dumps({"Cost Centre": "Pune Plant"})
+		row.update(kw)
+		return row
 
 	created = []
 	# clean intrastate purchases (tax computed by the engine from the rate)
 	created.append(pkt("Purchase Invoice", "Shree Ganesh Packaging", "SGP/101", 1, [it("Corrugated boxes", 42000, 18)], 49560))
 	created.append(pkt("Purchase Invoice", "Shree Ganesh Packaging", "SGP/117", 6, [it("Shrink wrap rolls", 18500, 18)], 21830))
-	created.append(pkt("Purchase Invoice", "Deccan Agro Traders", "DAT-2291", 2, [it("Wheat flour 50kg", 120000, 5, "Purchases: Raw Material")], 126000))
-	created.append(pkt("Purchase Invoice", "Deccan Agro Traders", "DAT-2304", 9, [it("Sugar 50kg", 86000, 5, "Purchases: Raw Material")], 90300))
+	po = (lambda n: {"po_no": n}) if code == "ACME" else (lambda n: {})
+	created.append(pkt("Purchase Invoice", "Deccan Agro Traders", "DAT-2291", 2, [it("Wheat flour 50kg", 120000, 5, "Purchases: Raw Material", qty=2400, rate=50, **po("PO-1001"))], 126000))
+	# ACME: invoiced 2,000 bags but only 1,500 received against PO-1002
+	created.append(pkt("Purchase Invoice", "Deccan Agro Traders", "DAT-2304", 9, [it("Sugar 50kg", 86000, 5, "Purchases: Raw Material", qty=2000, rate=43, **po("PO-1002"))], 90300))
 	# interstate freight with TDS 194C over the single payment threshold
 	created.append(pkt("Purchase Invoice", "Kaveri Logistics", "KL/8812", 3, [it("Freight Bengaluru to Pune", 64000, 18)], 75520))
 	# professional fees with TDS 194J
@@ -271,7 +307,7 @@ def _packets(code):
 			"received_on": add_days(base, 15),
 			"narration": "Salary for November",
 			"lines": [
-				{"ledger": _ledger(code, "Salaries and Wages"), "debit": 640000},
+				{"ledger": _ledger(code, "Salaries and Wages"), "debit": 640000, "dims": json.dumps({"Cost Centre": "Head Office"}) if code == "ACME" else None},
 				{"ledger": _ledger(code, "PF Payable"), "credit": 46080},
 				{"ledger": _ledger(code, "TDS Payable"), "credit": 38500},
 				{"ledger": _ledger(code, "Salary Payable"), "credit": 555420},
@@ -386,3 +422,37 @@ def _csv(rows):
 	buf = io.StringIO()
 	csv.writer(buf).writerows(rows)
 	return buf.getvalue().encode()
+
+
+def _month_close(code):
+	"""Last month's close with a demo trial balance carrying the Cost Centre column."""
+	import calendar
+
+	from contetra_kpo.kpo import close
+
+	_as("po1@contetra.test")
+	t = getdate(nowdate())
+	y, m = (t.year, t.month - 1) if t.month > 1 else (t.year - 1, 12)
+	period = f"{m:02d}{y}"
+	if frappe.db.exists("KPO Month Close", {"client": code, "period": period}):
+		_as("Administrator")
+		return
+	tb = [
+		("Sales: Domestic", "Pune Plant", 0, 1850000), ("Sales: Domestic", "Mumbai Depot", 0, 1240000),
+		("Purchases: Raw Material", "Pune Plant", 1210000, 0), ("Purchases: Raw Material", "Mumbai Depot", 640000, 0),
+		("Packing Material", "Pune Plant", 96000, 0), ("Freight Inward", "Mumbai Depot", 74000, 0),
+		("Salaries and Wages", "Head Office", 640000, 0), ("Rent", "Head Office", 85000, 0),
+		("Professional Fees", "Head Office", 75000, 0), ("Bank Charges", "Head Office", 236, 0), ("Interest Income", "", 0, 1180),
+		("HDFC Bank Current A/c", "", 594000, 0), ("Sundry Debtors", "", 1420000, 0), ("Sundry Creditors", "", 0, 1342000),
+		("Input CGST", "", 41200, 0), ("Input SGST", "", 41200, 0), ("Output CGST", "", 0, 138600), ("Output SGST", "", 0, 138600),
+		("TDS Payable", "", 0, 38500), ("Salary Payable", "", 0, 555420), ("PF Payable", "", 0, 46080),
+	]
+	diff = sum(r[3] - r[2] for r in tb)
+	tb.append(("Capital Account", "", diff, 0) if diff > 0 else ("Capital Account", "", 0, -diff))
+	rows = [("Ledger", "Cost Centre", "Debit", "Credit")] + tb
+	doc = frappe.get_doc({"doctype": "KPO Month Close", "client": code, "period": period,
+		"from_date": f"{y}-{m:02d}-01", "to_date": f"{y}-{m:02d}-{calendar.monthrange(y, m)[1]:02d}"}).insert()
+	doc.tb_file = save_file(doc.doctype, doc.name, f"Demo trial balance {period}.csv", _csv(rows), "tb_file")
+	close.refresh(doc)
+	doc.save()
+	_as("Administrator")

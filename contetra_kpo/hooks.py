@@ -33,6 +33,10 @@ _CLIENT_SCOPED = [
 	"KPO Export Batch",
 	"KPO Bulk Upload",
 	"KPO Token Ledger",
+	"KPO Dimension",
+	"KPO Inbox Item",
+	"KPO PO Line",
+	"KPO Month Close",
 ]
 
 permission_query_conditions = {dt: "contetra_kpo.kpo.permissions.query_conditions" for dt in _CLIENT_SCOPED}
@@ -43,4 +47,5 @@ has_permission["KPO Client"] = "contetra_kpo.kpo.permissions.client_has_permissi
 
 scheduler_events = {
 	"hourly": ["contetra_kpo.kpo.sla.flag_overdue"],
+	"cron": {"*/5 * * * *": ["contetra_kpo.kpo.inbox.process_pending"]},
 }

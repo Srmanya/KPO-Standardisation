@@ -10,7 +10,8 @@
   "credit",
   "party",
   "cost_centre",
-  "narration"
+  "narration",
+  "dims"
  ],
  "fields": [
   {
@@ -54,6 +55,11 @@
    "label": "Narration",
    "in_list_view": 1,
    "columns": 1
+  },
+  {
+   "fieldname": "dims",
+   "fieldtype": "Small Text",
+   "label": "Dimensions (JSON)"
   }
  ],
  "index_web_pages_for_search": 0,
