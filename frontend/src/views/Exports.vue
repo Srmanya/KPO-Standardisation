@@ -51,7 +51,7 @@
 			<div class="hint">Every approved packet in this range goes into one file and is locked as Exported, so nothing can go out twice.</div>
 		</div>
 		<div v-else class="empty" style="padding:20px">
-			<div class="big" style="color:var(--teal-d)">File ready: {{ done.packet_count }} packets</div>
+			<div class="big" style="color:var(--green-d)">File ready: {{ done.packet_count }} packets</div>
 			<a :href="done.export_file" class="btn primary mt"><Icon name="download" />Download</a>
 			<div class="mt t2">Upload it in {{ erp(nw.client) }}, then mark the batch as uploaded with the ERP reference.</div>
 		</div>
@@ -103,6 +103,6 @@ watch(() => store.client, load);
 onMounted(load);
 </script>
 <style scoped>
-.sec { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 10px; }
-.big { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sec { font-family: var(--font-sans); font-size: 11px; line-height: 16.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--muted-foreground); margin: 0 0 12px; }
+.big { font-family: var(--font-display); color: var(--heading); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 </style>

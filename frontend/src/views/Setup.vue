@@ -71,7 +71,7 @@ onUnmounted(() => clearInterval(timer));
 </script>
 <style scoped>
 .setup { max-width: 980px; }
-.ic { width: 38px; height: 38px; border-radius: 10px; background: var(--teal-l); color: var(--teal-d); display: grid; place-items: center; margin-bottom: 10px; }
+.ic { width: 38px; height: 38px; border-radius: var(--radius-lg); background: var(--green-l); color: var(--green-d); display: grid; place-items: center; margin-bottom: 10px; }
 .ic svg { width: 20px; height: 20px; }
 h3 { margin: 0 0 6px; font-size: 15px; }
 ul, ol { padding-left: 18px; line-height: 1.8; margin: 10px 0 0; }

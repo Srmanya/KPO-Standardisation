@@ -43,7 +43,7 @@
 								<td class="num">{{ r.gstr2b_tax ? money(r.gstr2b_tax) : "–" }}</td>
 								<td class="num" :style="{ color: Math.abs(r.difference) >= 1 ? 'var(--red)' : '' }">{{ Math.abs(r.difference) >= 1 ? money(r.difference) : "" }}</td>
 								<td><StatusPill :status="r.status" /></td>
-								<td class="t2" style="font-size:12.5px;max-width:260px">{{ r.remarks }}<router-link v-if="r.packet" :to="'/packet/' + r.packet" style="color:var(--teal-d);font-weight:600"> {{ r.packet }}</router-link></td>
+								<td class="t2" style="font-size:12.5px;max-width:260px">{{ r.remarks }}<router-link v-if="r.packet" :to="'/packet/' + r.packet" style="color:var(--green-d);font-weight:600"> {{ r.packet }}</router-link></td>
 							</tr>
 						</tbody>
 					</table>

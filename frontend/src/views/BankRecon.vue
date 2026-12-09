@@ -18,7 +18,7 @@
 	<div class="content">
 		<div v-if="!R" class="loading"><span class="spin"></span></div>
 		<template v-else>
-			<div v-if="d.status === 'Returned' && d.return_reason" class="card" style="background:var(--violet-l);border-color:#ddd6fe;margin-bottom:14px"><div class="card-b"><b>Returned:</b> {{ d.return_reason }}</div></div>
+			<div v-if="d.status === 'Returned' && d.return_reason" class="card" style="background:var(--violet-l);border-color:var(--border);margin-bottom:14px"><div class="card-b"><b>Returned:</b> {{ d.return_reason }}</div></div>
 
 			<div class="grid g2" v-if="R.actions.includes('run')">
 				<div class="field"><label>1. Bank statement (xlsx / csv from net banking)</label>
@@ -35,8 +35,8 @@
 					<input v-if="R.actions.includes('run')" class="input num b mt" type="number" step="0.01" :value="d.balance_as_per_bank" @change="(e) => upd({ balance_as_per_bank: +e.target.value })" />
 					<div v-else class="big">{{ money(d.balance_as_per_bank) }}</div></div></div>
 				<div class="card"><div class="card-b"><div class="muted" style="font-size:12px">Matched</div><div class="big">{{ d.matched_count }} <small class="muted" style="font-size:13px">of {{ d.bank_lines.length }} bank lines</small></div></div></div>
-				<div class="card" :style="{ borderColor: ok ? 'var(--teal)' : 'var(--red)' }"><div class="card-b"><div class="muted" style="font-size:12px">Unexplained difference</div>
-					<div class="big" :style="{ color: ok ? 'var(--teal-d)' : 'var(--red)' }">{{ ok ? "Nil" : money(d.difference) }}</div></div></div>
+				<div class="card" :style="{ borderColor: ok ? 'var(--green)' : 'var(--red)' }"><div class="card-b"><div class="muted" style="font-size:12px">Unexplained difference</div>
+					<div class="big" :style="{ color: ok ? 'var(--green-d)' : 'var(--red)' }">{{ ok ? "Nil" : money(d.difference) }}</div></div></div>
 			</div>
 
 			<div class="grid mt" style="grid-template-columns: 1fr 1.6fr" v-if="d.bank_lines && d.bank_lines.length">
@@ -66,7 +66,7 @@
 									<td><span class="pill plain" :class="r.side === 'Bank' ? 'blue' : 'grey'">{{ r.side }}</span></td>
 									<td class="t2" style="white-space:nowrap">{{ date(r.date) }}</td>
 									<td><div>{{ r.text }}</div><div class="cellsub" v-if="r.ref">Ref {{ r.ref }}</div>
-										<div class="cellsub" v-if="r.packet"><router-link :to="'/packet/' + r.packet" style="color:var(--teal-d);font-weight:600">→ {{ r.packet }}</router-link></div></td>
+										<div class="cellsub" v-if="r.packet"><router-link :to="'/packet/' + r.packet" style="color:var(--green-d);font-weight:600">→ {{ r.packet }}</router-link></div></td>
 									<td class="num">{{ r.out ? money(r.out) : "" }}</td><td class="num">{{ r.in ? money(r.in) : "" }}</td>
 									<td><StatusPill :status="r.status" /><div class="cellsub" v-if="r.rule">{{ r.rule }}</div></td>
 								</tr>
@@ -114,4 +114,4 @@ async function act(action, reason) {
 function ret() { const r = prompt("What needs fixing?"); if (r) act("return", r); }
 onMounted(() => load().catch((e) => toast(e.message, "err")));
 </script>
-<style scoped>.big { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }</style>
+<style scoped>.big { font-family: var(--font-display); color: var(--heading); font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }</style>

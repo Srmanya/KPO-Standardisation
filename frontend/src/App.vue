@@ -2,7 +2,7 @@
 	<div v-if="!store.boot" class="loading" style="height:100vh"><span class="spin"></span></div>
 	<div v-else class="shell">
 		<aside class="side">
-			<div class="brand"><div class="mark">K</div><div><b>Contetra KPO</b><small>Workbench</small></div></div>
+			<div class="brand"><img :src="LOGO" alt="Contetra" /><small>KPO Workbench</small><div class="mark">C</div></div>
 			<div class="nav-h">Work</div>
 			<router-link to="/queue" class="nav" active-class="active"><Icon name="inbox" /><span class="lbl">My Queue</span>
 				<span class="badge" :class="{ hot: (store.counts.returned || 0) > 0 }" v-if="store.counts.todo || store.counts.returned">{{ (store.counts.todo || 0) + (store.counts.returned || 0) }}</span></router-link>
@@ -20,7 +20,8 @@
 			<div class="me">
 				<div class="avatar">{{ store.boot.initials }}</div>
 				<div class="who"><b>{{ store.boot.full_name }}</b><small>{{ store.boot.role }}</small></div>
-				<a href="/?cmd=web_logout" class="btn ghost sm" style="margin-left:auto;color:#9a95cf" title="Log out"><Icon name="logout" /></a>
+				<button class="btn ghost sm" style="margin-left:auto" @click="toggleTheme" :title="dark ? 'Light theme' : 'Dark theme'"><Icon :name="dark ? 'sun' : 'moon'" /></button>
+				<a href="/?cmd=web_logout" class="btn ghost sm" title="Log out"><Icon name="logout" /></a>
 			</div>
 		</aside>
 		<div class="main">
@@ -31,13 +32,18 @@
 	<div class="toasts"><div v-for="t in store.toasts" :key="t.id" class="toast" :class="t.tone">{{ t.text }}</div></div>
 </template>
 <script setup>
-import { onMounted, watch } from "vue";
+import { onMounted, watch, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { store, toast } from "./store";
 import { call } from "./api";
 import Icon from "./components/Icon.vue";
 import Setup from "./views/Setup.vue";
+const LOGO = "/assets/contetra_kpo/contetra-logo-white.png";
 const route = useRoute(), router = useRouter();
+const dark = ref(localStorage.getItem("kpo_theme") === "dark");
+const applyTheme = () => document.documentElement.setAttribute("data-theme", dark.value ? "dark" : "light");
+applyTheme();
+function toggleTheme() { dark.value = !dark.value; try { localStorage.setItem("kpo_theme", dark.value ? "dark" : "light"); } catch (e) {} applyTheme(); }
 async function refreshCounts() {
 	try { store.counts = await call("counts", { client: store.client || null }); } catch (e) {}
 }

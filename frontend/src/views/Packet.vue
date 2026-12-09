@@ -45,7 +45,7 @@
 			<div class="pk-scroll">
 				<!-- banner -->
 				<div v-if="d.status === 'Returned' && d.return_reason" class="banner violet"><Icon name="undo" /><div><b>Returned by {{ userName(d.checker) }}</b><div>{{ d.return_reason }}</div></div></div>
-				<div v-else-if="d.status === 'Ready for Review'" class="banner amber"><Icon name="info" /><div><b>Waiting for review</b><div>Submitted by {{ userName(d.maker) }} {{ ago(d.submitted_on) }}.</div></div></div>
+				<div v-else-if="d.status === 'Ready for Review'" class="banner navy"><Icon name="info" /><div><b>Waiting for review</b><div>Submitted by {{ userName(d.maker) }} {{ ago(d.submitted_on) }}.</div></div></div>
 				<div v-else-if="d.status === 'Approved'" class="banner green"><Icon name="check" /><div><b>Approved by {{ userName(d.checker) }}</b><div>Ready to export to {{ P.client?.erp_system }}.</div></div></div>
 				<div v-else-if="d.status === 'Exported'" class="banner navy"><Icon name="download" /><div><b>Exported</b><div>In batch {{ d.export_batch }}.</div></div></div>
 
@@ -404,32 +404,31 @@ onUnmounted(() => window.removeEventListener("keydown", key));
 .items-wrap { overflow-x: auto; }
 .items { table-layout: fixed; min-width: 880px; }
 .items .input, .items .select { padding: 0 7px; }
-.pk-doc { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; min-width: 0; background: #eceef4; }
+.pk-doc { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--muted); }
 .pk-doc-h { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--card); border-bottom: 1px solid var(--line); height: 44px; }
 .pk-doc-b { flex: 1; min-height: 0; display: flex; }
 .viewer { width: 100%; height: 100%; border: 0; background: #fff; }
-.viewer.img { object-fit: contain; background: #eceef4; }
+.viewer.img { object-fit: contain; background: var(--muted); }
 .pk-drop { flex: 1; padding: 22px; display: flex; flex-direction: column; justify-content: center; }
-.pk-drop .drop { padding: 60px 20px; background: #fff; }
+.pk-drop .drop { padding: 60px 20px; background: var(--card); }
 .pk-form { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
 .pk-scroll { flex: 1; overflow: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
-.pk-actions { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.96); backdrop-filter: blur(6px); border-top: 1px solid var(--line); padding: 10px 18px; display: flex; align-items: center; gap: 8px; }
-.banner { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 10px; }
+.pk-actions { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 18px; display: flex; align-items: center; gap: 8px; }
+.banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-lg); }
 .banner svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
-.banner.violet { background: var(--violet-l); color: #4c1d95; }
-.banner.amber { background: var(--amber-l); color: #78350f; }
-.banner.green { background: var(--teal-l); color: #065f46; }
-.banner.navy { background: #e7e5f6; color: var(--navy); }
+.banner.violet { background: var(--amber-tint); color: var(--amber); }
+.banner.green { background: var(--accent); color: var(--accent-foreground); }
+.banner.navy { background: var(--blue-tint); color: var(--blue-tint-foreground); }
 .checks .chk { display: flex; gap: 10px; align-items: center; padding: 9px 16px; border-top: 1px solid var(--line-2); }
 .checks .chk svg { width: 16px; height: 16px; flex: none; }
-.chk.error { background: #fff7f7; } .chk.error svg { color: var(--red); }
+.chk.error { background: var(--destructive-tint); } .chk.error svg { color: var(--red); }
 .chk.warning svg { color: var(--amber); }
 .chk.info { color: var(--text-2); } .chk.info svg { color: var(--blue); }
-.chk.ov { color: var(--muted); } .chk.ov svg { color: var(--muted); }
+.chk.ov { color: var(--subtle); } .chk.ov svg { color: var(--subtle); }
 .items td { padding: 5px 6px; }
 .items .input, .items .select { height: 32px; }
-.items tr.rowbad td { background: #fff7f7; }
-.src { font-size: 10.5px; color: var(--teal-d); margin-top: 2px; font-weight: 600; }
+.items tr.rowbad td { background: var(--destructive-tint); }
+.src { font-size: 10.5px; color: var(--green-d); margin-top: 2px; font-weight: 600; }
 tfoot td { border-top: 1px solid var(--line); padding: 9px 12px; }
 @media (max-width: 1000px) { .pk, .pk.nodoc { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .pk-doc { max-height: 280px; border-right: 0; border-bottom: 1px solid var(--line); } .pk.nodoc .pk-doc { max-height: 170px; } .pk.nodoc .pk-drop .drop { padding: 18px; } .pk.hidedoc { grid-template-columns: 1fr; } .pk-show { flex-direction: row; padding: 8px; } .pk-show span { writing-mode: initial; transform: none; } }
 </style>

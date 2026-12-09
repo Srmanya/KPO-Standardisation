@@ -176,32 +176,32 @@ onMounted(async () => { await loadList(); await open(route.params.name ? decodeU
 .tp { display: grid; grid-template-columns: 280px 1fr; flex: 1; min-height: 0; }
 .tp-list { border-right: 1px solid var(--line); background: var(--card); overflow: auto; }
 .tp-list-h { display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--card); }
-.tp-grp { font-size: 10.5px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); font-weight: 600; padding: 12px 14px 4px; }
+.tp-grp { font-size: 10.5px; text-transform: uppercase; letter-spacing: .7px; color: var(--subtle); font-weight: 600; padding: 12px 14px 4px; }
 .tp-item { display: block; padding: 8px 14px; border-left: 3px solid transparent; }
-.tp-item:hover { background: #f8f9fc; }
-.tp-item.on { background: #f1fbf8; border-left-color: var(--teal); }
+.tp-item:hover { background: var(--row-hover); }
+.tp-item.on { background: var(--accent); border-left-color: var(--green); }
 .ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
 .tp-main { overflow: auto; padding: 18px 22px 40px; min-width: 0; }
 .designer { display: grid; grid-template-columns: 290px 1fr; gap: 14px; align-items: start; }
 .pal { position: sticky; top: 0; max-height: calc(100vh - 140px); display: flex; flex-direction: column; }
 .pal-b { overflow: auto; padding: 0 10px 12px; }
 .pal .tp-grp { padding: 10px 2px 4px; }
-.chipf { padding: 7px 10px; margin: 4px 0; border: 1px solid var(--line); border-radius: 8px; cursor: grab; background: var(--card); font-size: 12.5px; font-weight: 500; display: flex; }
-.chipf:hover { border-color: var(--teal); background: var(--teal-l); }
-.chipf .k { margin-left: auto; color: var(--muted); font-size: 10.5px; }
+.chipf { padding: 7px 10px; margin: 4px 0; border: 1px solid var(--line); border-radius: var(--radius-md); cursor: grab; background: var(--card); font-size: 12.5px; font-weight: 500; display: flex; }
+.chipf:hover { border-color: var(--green); background: var(--green-l); }
+.chipf .k { margin-left: auto; color: var(--subtle); font-size: 10.5px; }
 .chipf.special { border-style: dashed; }
-.chipf.used { color: var(--muted); }
+.chipf.used { color: var(--subtle); }
 .cols { min-height: 360px; transition: border-color .12s; }
-.cols.over { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(19,202,154,.15); }
+.cols.over { border-color: var(--green); box-shadow: 0 0 0 3px rgba(19,202,154,.15); }
 .cols-b { padding: 10px 12px; }
-.colrow { display: flex; gap: 8px; align-items: center; padding: 6px 8px; margin: 4px 0; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfe; }
-.colrow:hover { border-color: #cfd3e0; }
-.grip { width: 16px; height: 16px; color: var(--muted); cursor: grab; flex: none; }
-.idx { width: 24px; text-align: center; font-family: var(--mono); font-size: 11.5px; color: var(--navy); background: #e7e5f6; border-radius: 5px; padding: 2px 0; flex: none; }
+.colrow { display: flex; gap: 8px; align-items: center; padding: 6px 8px; margin: 4px 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--row-hover); }
+.colrow:hover { border-color: var(--input); }
+.grip { width: 16px; height: 16px; color: var(--subtle); cursor: grab; flex: none; }
+.idx { width: 24px; text-align: center; font-family: var(--mono); font-size: 11.5px; color: var(--navy); background: var(--blue-tint); border-radius: 5px; padding: 2px 0; flex: none; }
 .hdr { flex: 2; height: 30px; font-weight: 600; }
-.src { flex: 1.6; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src { flex: 1.6; font-size: 12px; color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fx { flex: 1.2; height: 30px; }
 .tr { width: 128px; height: 30px; flex: none; }
-.ph { height: 3px; background: var(--teal); border-radius: 2px; margin: 2px 0; }
+.ph { height: 3px; background: var(--green); border-radius: 2px; margin: 2px 0; }
 @media (max-width: 1100px) { .tp { grid-template-columns: 1fr; } .tp-list { max-height: 180px; border-right: 0; border-bottom: 1px solid var(--line); } .designer { grid-template-columns: 1fr; } .pal { position: static; max-height: 320px; } }
 </style>

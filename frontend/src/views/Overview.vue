@@ -11,7 +11,7 @@
 				<div class="stat" @click="$router.push('/exports')"><div class="v">{{ c.approved_not_exported }}</div><div class="l">Approved, not exported</div></div>
 				<div class="stat" :class="tone(c.first_time_right_pct)"><div class="v">{{ pct(c.first_time_right_pct) }}</div><div class="l">First time right</div></div>
 				<div class="stat" :class="tone(c.sla_met_pct)"><div class="v">{{ pct(c.sla_met_pct) }}</div><div class="l">Approved within SLA</div></div>
-				<div class="stat"><div class="v">{{ c.avg_turnaround_hours ?? "–" }}<small style="font-size:13px;color:var(--muted)"> h</small></div><div class="l">Avg turnaround</div></div>
+				<div class="stat"><div class="v">{{ c.avg_turnaround_hours ?? "–" }}<small style="font-size:13px;color:var(--subtle)"> h</small></div><div class="l">Avg turnaround</div></div>
 			</div>
 
 			<div class="grid g2">
@@ -52,7 +52,7 @@
 					<div class="card-b">
 						<div v-for="(v, k) in D.ageing" :key="k" class="row" style="margin-bottom:10px">
 							<span style="width:70px" class="t2">{{ k }}</span>
-							<div class="bar grow"><i :style="{ width: (maxAge ? v / maxAge * 100 : 0) + '%', background: k.startsWith('8') ? 'var(--red)' : k.startsWith('4') ? 'var(--amber)' : 'var(--teal)' }"></i></div>
+							<div class="bar grow"><i :style="{ width: (maxAge ? v / maxAge * 100 : 0) + '%', background: k.startsWith('8') ? 'var(--red)' : k.startsWith('4') ? 'var(--amber)' : 'var(--green)' }"></i></div>
 							<b class="nums" style="width:30px;text-align:right">{{ v }}</b>
 						</div>
 					</div>

@@ -96,7 +96,7 @@ watch(() => store.client, load);
 onMounted(load);
 </script>
 <style scoped>
-.sec { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 10px; }
+.sec { font-family: var(--font-sans); font-size: 11px; line-height: 16.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--muted-foreground); margin: 0 0 12px; }
 .rc { cursor: pointer; transition: border-color .12s; }
-.rc:hover { border-color: var(--teal); }
+.rc:hover { border-color: var(--green); }
 </style>

@@ -38,12 +38,12 @@
 						<td>
 							<div class="cellmain">{{ r.party_name || r.document_no || r.packet_type }}</div>
 							<div class="cellsub">{{ r.document_no || "No number" }} · {{ date(r.document_date) }} · <span class="mono">{{ r.name }}</span></div>
-							<div v-if="r.status === 'Returned' && r.return_reason" class="cellsub" style="color:#6d28d9">↩ {{ r.return_reason }}</div>
+							<div v-if="r.status === 'Returned' && r.return_reason" class="cellsub" style="color:var(--amber)">↩ {{ r.return_reason }}</div>
 						</td>
 						<td class="t2">{{ r.packet_type }}</td>
 						<td class="t2">{{ clientName(r.client) }}</td>
 						<td class="num b">{{ money(r.document_total) }}</td>
-						<td><StatusPill :status="r.status" /> <span v-if="r.error_count" class="count-err" :title="r.error_count + ' errors'">{{ r.error_count }}</span></td>
+						<td class="w1"><StatusPill :status="r.status" /> <span v-if="r.error_count" class="count-err" :title="r.error_count + ' errors'">{{ r.error_count }}</span></td>
 						<td><Sla :hours="r.hours_left" :overdue="r.overdue" /></td>
 						<td class="w1 muted"><Icon name="right" style="width:16px" /></td>
 					</tr>
@@ -81,7 +81,7 @@
 		</div>
 		<div v-else>
 			<div class="row" style="margin-bottom:12px"><StatusPill :status="bulkResult.status" /><b>{{ bulkResult.created }} packets created</b><span class="muted" v-if="bulkResult.skipped">· {{ bulkResult.skipped }} rows skipped</span></div>
-			<pre class="mono" style="background:#f8f9fc;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:300px;overflow:auto;white-space:pre-wrap">{{ bulkResult.log }}</pre>
+			<pre class="mono" style="background:var(--row-hover);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:300px;overflow:auto;white-space:pre-wrap">{{ bulkResult.log }}</pre>
 		</div>
 		<template #footer>
 			<template v-if="!bulkResult"><button class="btn" @click="closeBulk">Cancel</button><button class="btn primary" :disabled="!bk.file || !bk.client || busy" @click="runBulk"><span v-if="busy" class="spin"></span>Create packets</button></template>

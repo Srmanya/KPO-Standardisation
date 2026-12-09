@@ -3,8 +3,8 @@
 import { computed } from "vue";
 const props = defineProps({ status: String });
 const MAP = {
-	Draft: "grey", Exceptions: "red", Checked: "blue", "Ready for Review": "amber", Returned: "violet",
-	Approved: "green", Exported: "navy", Reconciled: "blue", Generated: "green", "Uploaded to ERP": "navy",
+	Draft: "grey", Exceptions: "red", Checked: "blue", "Ready for Review": "navy", Returned: "amber",
+	Approved: "green", Exported: "grey", Reconciled: "blue", Generated: "green", "Uploaded to ERP": "grey",
 	Matched: "green", Mismatch: "red", "Probable Match": "amber", "Missing in 2B": "violet", "Missing in Books": "red",
 	Unmatched: "red", Probable: "amber", "Processed": "green", "Processed with Errors": "amber",
 };
