@@ -447,19 +447,42 @@ class TestSnapshots(FrappeTestCase):
 		from contetra_kpo.kpo import api
 		from contetra_kpo.kpo.files import save_file
 
-		new = api.quick_party("ACME", "Supplier", "Brand New Supplier")
-		self.assertEqual(frappe.db.get_value("KPO Party", new["name"], "erp_status"), "To create in ERP")
-		csv_ = "Name,Group,Bank Account No,IFSC,MSME\nDeccan Agro Traders,Sundry Creditors,000900188888,DEMO0000102,\nBrand New Supplier,Sundry Creditors,000900177777,DEMO0000109,Micro\n"
-		url = save_file("KPO Client", "ACME", "suppliers.csv", csv_.encode())
-		r = api.parties_import("ACME", url)
+		csv_ = "Name,Group,Bank Account No,IFSC,MSME\nDeccan Agro Traders,Sundry Creditors,000900188888,DEMO0000102,\n"
+		r = api.parties_import("ACME", save_file("KPO Client", "ACME", "suppliers.csv", csv_.encode()))
 		self.assertEqual(r["bank_changed"], 1)
 		deccan = frappe.get_doc("KPO Party", frappe.db.get_value("KPO Party", {"client": "ACME", "party_name": "Deccan Agro Traders"}))
 		self.assertFalse(deccan.bank_verified)
 		self.assertTrue(deccan.bank_changed_on)
-		bn = frappe.get_doc("KPO Party", new["name"])
-		self.assertEqual(bn.erp_status, "In ERP")
-		self.assertEqual(bn.msme_category, "Micro")
+		self.assertIn("Deccan Agro Traders", r["no_gstin"])
 		self.assertEqual(frappe.db.get_value("KPO Client", "ACME", "parties_as_of"), frappe.utils.getdate(frappe.utils.nowdate()))
+
+	def test_new_supplier_created_in_erp(self):
+		from contetra_kpo.kpo import api, gst, parties
+		from contetra_kpo.kpo.files import save_file
+
+		g = gst.make_gstin("27", "AAQCN1234K")
+		as_user("ja1@contetra.test")
+		pk = frappe.get_doc({"doctype": "KPO Packet", "client": "ACME", "packet_type": "Purchase Invoice", "doc_party_name": "Navkar Polymers",
+			"party_gstin": g, "document_no": "NP/1", "document_date": frappe.utils.nowdate(),
+			"items": [{"description": "Granules", "taxable_value": 1000, "gst_rate": 18, "ledger": frappe.db.get_value("KPO Ledger", {"client": "ACME", "ledger_type": "Expense"}), "hsn_sac": "3901", "dims": DIMS}]}).insert()
+		self.assertIn("PARTY_NOT_IN_ERP", {c.check_code for c in pk.checks})
+		self.assertFalse(frappe.db.exists("KPO Party", {"client": "ACME", "gstin": g}))  # nothing created on its own
+		api.created_in_erp(pk.name)
+		pk.reload()
+		p = frappe.get_doc("KPO Party", pk.party)
+		self.assertEqual((p.erp_status, p.gstin, p.pan), ("Confirmed by maker", g, "AAQCN1234K"))
+		self.assertNotIn("PARTY_NOT_IN_ERP", {c.check_code for c in pk.checks})
+		frappe.set_user("Administrator")
+		# upload without it: flagged and the entry is blocked
+		api.parties_import("ACME", save_file("KPO Client", "ACME", "s1.csv", b"Name,Group\nDeccan Agro Traders,Sundry Creditors\n"))
+		self.assertEqual(frappe.db.get_value("KPO Party", p.name, "erp_status"), "Not found in last upload")
+		pk.reload(); pk.save()
+		self.assertIn("PARTY_NOT_FOUND_IN_ERP", {c.check_code for c in pk.checks})
+		# created in the ERP under a slightly different name: GSTIN finds it
+		api.parties_import("ACME", save_file("KPO Client", "ACME", "s2.csv", f"Name,Group,GSTIN\nNavkar Polymers Pvt Ltd,Sundry Creditors,{g}\n".encode()))
+		self.assertEqual(frappe.db.get_value("KPO Party", p.name, "erp_status"), "In ERP")
+		# a second invoice links by GSTIN alone
+		self.assertEqual(parties.match("ACME", "Supplier", g, "Navkar Polymers Private Limited"), p.name)
 
 	def test_payments_only_without_erp_payment_run(self):
 		from contetra_kpo.kpo.coa import client_modules

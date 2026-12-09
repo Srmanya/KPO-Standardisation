@@ -53,6 +53,11 @@ def run(doc):
 	client = frappe.get_cached_doc("KPO Client", doc.client)
 	tol = flt(client.amount_tolerance) or 1.0
 	checks = Checks(doc.get("checks") or [])
+	if not doc.party and doc.packet_type not in MANUAL_JV and (doc.party_gstin or doc.get("doc_party_name")):
+		# GSTIN is the key: link the party as soon as the ERP list has it
+		from contetra_kpo.kpo import parties
+
+		doc.party = parties.match(doc.client, parties.party_type_for(doc.packet_type), doc.party_gstin, doc.get("doc_party_name"))
 	party = frappe.get_doc("KPO Party", doc.party) if doc.party else None
 
 	if not doc.posting_date and doc.document_date:
@@ -85,7 +90,12 @@ def _common_checks(doc, client, party, checks):
 		checks.error("REQUIRED", "Document date is missing.")
 	if doc.packet_type not in MANUAL_JV:
 		if not doc.party:
-			checks.error("PARTY_MISSING", "Party not selected. Pick the party or raise a new party master.")
+			if doc.get("doc_party_name") or doc.party_gstin:
+				erp = client.erp_system or "the ERP"
+				kind = "customer" if doc.packet_type in ("Sales Invoice", "Credit Note") else "employee" if doc.packet_type == "Expense Claim" else "supplier"
+				checks.error("PARTY_NOT_IN_ERP", f"{doc.get('doc_party_name') or doc.party_gstin} is not in the {erp} {kind} list. Create it in {erp}, then click Created in {erp}.")
+			else:
+				checks.error("PARTY_MISSING", "Party not selected. Type the name or GSTIN.")
 		if not doc.document_no:
 			checks.error("REQUIRED", "Document number is missing.")
 		if not doc.get("items"):
@@ -131,6 +141,8 @@ def _common_checks(doc, client, party, checks):
 				break
 
 	if party:
+		if party.get("erp_status") == "Not found in last upload":
+			checks.error("PARTY_NOT_FOUND_IN_ERP", f"{party.party_name} was marked created in the ERP but is not in the last party list upload. Check the name and GSTIN in the ERP, then upload the list again.")
 		if party.client != doc.client:
 			checks.error("PARTY_CLIENT", "Selected party belongs to a different client.")
 		doc_gstin = gst.normalise_gstin(doc.party_gstin)

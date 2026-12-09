@@ -26,9 +26,11 @@ The Workbench controls the work; the client ERP holds the books. Anything copied
 
 | Snapshot | Loaded in | Rule |
 |---|---|---|
-| Supplier and customer list (with bank details, MSME, credit days) | Client setup | Re upload refreshes existing parties. A bank detail change clears its verification. A party added from an invoice is marked To create in ERP and warned on until the next upload finds it |
+| Supplier and customer list (with GSTIN, bank details, MSME, credit days) | Client setup | Re upload refreshes existing parties; the ERP's spelling wins. A bank detail change clears its verification. The upload lists parties with no GSTIN so they can be fixed in the ERP |
 | PO and GRN register | Client setup | Entries warn when it is more than 7 days old |
 | Open payables | Payments | A payment batch is blocked when it is older than the client's limit (2 days by default) |
+
+**A party not in the ERP.** The Workbench never creates parties on its own. GSTIN is the key (exact name only for parties without one). An invoice from a supplier not in the list gets one error with the details to create it (name, GSTIN, PAN, state). The maker creates it in the ERP and clicks Created in ERP; the next list upload confirms it, or flags it and blocks its entries if it is not there.
 
 Never built here: general ledger, trial balance from our own entries, invoicing, inventory, fixed assets, AR or AP as the source of truth.
 

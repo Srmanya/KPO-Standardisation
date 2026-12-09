@@ -70,10 +70,6 @@ def run(doc, client, party, checks, tol):
 	meta = _ledger_meta([i.ledger for i in items] + [l.ledger for l in lines])
 	head_stmt = {h.name: h.statement for h in frappe.get_all("KPO Reporting Head", fields=["name", "statement"])}
 
-	# 0. masters live in the ERP: a party added here must be created there before the import
-	if party and party.get("erp_status") == "To create in ERP":
-		checks.warn("PARTY_NOT_IN_ERP", f"{party.get('party_name')} is new and not in {client.erp_system} yet. Create it there before importing this entry; the next supplier list upload clears this.")
-
 	# 1. every ledger belongs to this client and is active
 	for name, m in meta.items():
 		if m.client != doc.client:

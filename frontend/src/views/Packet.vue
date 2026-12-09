@@ -84,6 +84,20 @@
 							<Combo ref="partyRef" v-model="f.party" :label="partyName" :fetcher="fetchParty" :readonly="!P.editable" :error="bad('party')"
 								placeholder="Type name or GSTIN" allow-create @picked="pickParty" @create="createParty" />
 						</div>
+						<div v-if="P.new_party && !f.party" class="newparty" style="grid-column: 1 / -1">
+							<Icon name="alert" />
+							<div class="grow">
+								<b>{{ P.new_party.name || P.new_party.gstin }} is not in the {{ P.client?.erp_system }} {{ partyLabel.toLowerCase() }} list.</b>
+								Create it in {{ P.client?.erp_system }} with these details, then confirm here.
+								<div class="kv"><span>Name <b>{{ P.new_party.name || "?" }}</b></span><span>GSTIN <b class="mono">{{ P.new_party.gstin || "None" }}</b></span>
+									<span v-if="P.new_party.pan">PAN <b class="mono">{{ P.new_party.pan }}</b></span><span v-if="P.new_party.state">State <b>{{ P.new_party.state }}</b></span></div>
+							</div>
+							<button class="btn sm" @click="copyNew"><Icon name="file" />Copy</button>
+							<button v-if="P.editable" class="btn primary sm" @click="createdInErp" :disabled="!!busy">Created in {{ P.client?.erp_system }}</button>
+						</div>
+						<div v-if="P.party && P.party.erp_status !== 'In ERP'" class="t2" style="grid-column: 1 / -1; font-size:12.5px">
+							<span class="pill amber plain">{{ P.party.erp_status }}</span> {{ P.party.erp_status === 'Confirmed by maker' ? 'Created in the ERP by ' + userName(P.party.confirmed_by) + '; the next party list upload confirms it.' : 'Not in the last party list upload. Check the name and GSTIN in the ERP.' }}
+						</div>
 						<div class="field" v-if="!isJV"><label>GSTIN on document</label>
 							<input class="input mono" v-model="f.party_gstin" :readonly="!P.editable" :class="{ err: bad('party_gstin') }" placeholder="Optional" /></div>
 						<div class="field"><label>Document no</label>
@@ -303,7 +317,7 @@ const ledgerLabel = (n) => (n ? labels[n] || n : "");
 
 function payload() {
 	const p = { name: d.value.name || null };
-	for (const k of ["client", "packet_type", "party", "party_gstin", "place_of_supply", "reverse_charge", "document_no", "document_date", "posting_date", "narration", "document_total", "tds_section", "attachment", "po_no"]) p[k] = f[k] ?? null;
+	for (const k of ["client", "packet_type", "party", "doc_party_name", "party_gstin", "place_of_supply", "reverse_charge", "document_no", "document_date", "posting_date", "narration", "document_total", "tds_section", "attachment", "po_no"]) p[k] = f[k] ?? null;
 	p.items = (f.items || []).map((it) => ({ description: it.description || null, hsn_sac: it.hsn_sac || null, qty: it.qty || 1, rate: it.rate || null, taxable_value: num(it.taxable_value), gst_rate: num(it.gst_rate), cgst: num(it.cgst), sgst: num(it.sgst), igst: num(it.igst), ledger: it.ledger || null, cost_centre: it.cost_centre || null, coding_source: it.ledger ? it.coding_source || null : null, dims: dimsJson(it._dims), po_no: it.po_no || null, item_code: it.item_code || null }));
 	if (isJV.value) p.lines = (f.lines || []).map((l) => ({ ledger: l.ledger || null, debit: num(l.debit), credit: num(l.credit), party: l.party || null, narration: l.narration || null, dims: dimsJson(l._dims) }));
 	return p;
@@ -314,12 +328,12 @@ function hydrate(res) {
 	P.value = res;
 	const doc = res.doc;
 	Object.assign(labels, Object.fromEntries(Object.entries(res.ledgers || {}).map(([k, v]) => [k, v.label])));
-	for (const k of ["client", "packet_type", "party", "party_gstin", "place_of_supply", "reverse_charge", "document_no", "document_date", "posting_date", "narration", "document_total", "tds_section", "attachment"]) f[k] = doc[k] ?? null;
+	for (const k of ["client", "packet_type", "party", "doc_party_name", "party_gstin", "place_of_supply", "reverse_charge", "document_no", "document_date", "posting_date", "narration", "document_total", "tds_section", "attachment"]) f[k] = doc[k] ?? null;
 	f.items = (doc.items || []).map((it) => ({ ...it, _dims: parseDims(it.dims) }));
 	if (!f.items.length && !["Payroll JV", "Journal"].includes(doc.packet_type)) f.items = [blankItem()];
 	f.lines = (doc.lines || []).map((l) => ({ ...l, _dims: parseDims(l.dims) }));
 	if (["Payroll JV", "Journal"].includes(doc.packet_type) && f.lines.length < 2) while (f.lines.length < 2) f.lines.push({ ledger: null, debit: 0, credit: 0, narration: "", _dims: {} });
-	partyName.value = res.party?.party_name || doc.party_name || "";
+	partyName.value = res.party?.party_name || doc.party_name || doc.doc_party_name || "";
 	overrides.value = [];
 	snapshot.value = JSON.stringify(payload());
 }
@@ -349,11 +363,21 @@ async function load() {
 const fetchParty = async (txt) => (await call("search_party", { client: f.client, txt, party_type: partyType.value })).map((p) => ({ value: p.name, label: p.party_name, sub: [p.gstin, p.tds_section && "TDS " + p.tds_section].filter(Boolean).join(" · "), gstin: p.gstin }));
 const fetchLedger = async (txt) => (await call("search_ledger", { client: f.client, txt })).map((l) => ({ value: l.name, label: l.ledger_name, sub: [l.ledger_code, l.ledger_type].filter(Boolean).join(" · ") }));
 function pickParty(o) { partyName.value = o?.label || ""; if (o?.gstin && !f.party_gstin) f.party_gstin = o.gstin; }
-async function createParty(name) {
+// Not in the ERP list: keep the name as on the document; the entry is blocked until it is created in the ERP
+function createParty(name) { f.party = null; f.doc_party_name = name; partyName.value = name; save(true); }
+async function createdInErp() {
+	busy.value = "save";
 	try {
-		const p = await call("quick_party", { client: f.client, party_type: partyType.value, party_name: name, gstin: f.party_gstin || null });
-		f.party = p.name; partyName.value = p.party_name; toast(`${partyType.value} "${p.party_name}" created`);
-	} catch (e) { toast(e.message, "err", 6000); }
+		if (isNew.value || dirty.value) await save(true);
+		await call("created_in_erp", { packet: d.value.name, party_name: f.doc_party_name, gstin: f.party_gstin || null });
+		toast(`${partyType.value} linked. The next party list upload confirms it.`);
+		await load();
+	} catch (e) { toast(e.message, "err", 8000); } finally { busy.value = false; }
+}
+function copyNew() {
+	const n = P.value.new_party;
+	navigator.clipboard?.writeText([n.name, n.gstin, n.pan, n.state].filter(Boolean).join("\t"));
+	toast("Copied");
 }
 
 async function save(quiet) {
@@ -455,6 +479,9 @@ onUnmounted(() => window.removeEventListener("keydown", key));
 .checks .chk { display: flex; gap: 10px; align-items: center; padding: 9px 16px; border-top: 1px solid var(--line-2); }
 .checks .chk svg { width: 16px; height: 16px; flex: none; }
 .checks .chk.more { cursor: pointer; color: var(--muted-foreground); }
+.newparty { display: flex; gap: 12px; align-items: flex-start; background: var(--amber-tint); color: var(--amber); border-radius: var(--radius-lg); padding: 12px 14px; font-size: 13.5px; line-height: 1.55; }
+.newparty > svg { width: 16px; height: 16px; flex: none; margin-top: 3px; }
+.newparty .kv { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; color: var(--foreground); }
 .checks .chk.more:hover { background: var(--row-hover); }
 .chk.error { background: var(--destructive-tint); } .chk.error svg { color: var(--red); }
 .chk.warning svg { color: var(--amber); }

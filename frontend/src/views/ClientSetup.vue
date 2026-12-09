@@ -111,10 +111,12 @@
 			<!-- PARTIES -->
 			<template v-if="step === 'parties'">
 				<h2>Suppliers and customers</h2>
-				<p class="t2">{{ S.parties }} parties<span v-if="S.client.parties_as_of">, as of {{ date(S.client.parties_as_of) }}</span>. {{ c.erp_system }} is the master. Upload its supplier and customer list (name, type or group, GSTIN, PAN, code, bank account, IFSC, MSME, credit days) and upload it again whenever it changes: existing parties are refreshed, and a bank detail change clears its verification. A party added from an invoice here is marked To create in ERP until the next upload finds it.</p>
+				<p class="t2">{{ S.parties }} parties<span v-if="S.client.parties_as_of">, as of {{ date(S.client.parties_as_of) }}</span>. {{ c.erp_system }} is the master. Upload its supplier and customer list (name, type or group, GSTIN, PAN, code, bank account, IFSC, MSME, credit days) and upload it again whenever it changes: existing parties are refreshed, and a bank detail change clears its verification. GSTIN is the key that links invoices to parties. A party missing from the list blocks its entries until the maker creates it in {{ c.erp_system }} and confirms; the next upload checks that it is there.</p>
 				<div class="grid g2" v-if="S.can_edit">
 					<FileDrop title="Drop the party list" accept=".xlsx,.csv" @uploaded="importParties" />
-					<div v-if="partyLog" class="card"><div class="card-b"><b>{{ partyLog.created }} created, {{ partyLog.skipped }} skipped</b>
+					<div v-if="partyLog" class="card"><div class="card-b"><b>{{ partyLog.created }} added, {{ partyLog.updated }} refreshed, {{ partyLog.skipped }} skipped</b>
+						<div v-if="partyLog.no_gstin.length" class="t2" style="margin-top:8px;font-size:13px"><b style="color:var(--amber)">{{ partyLog.no_gstin.length }} without a GSTIN in {{ c.erp_system }}.</b>
+							GSTIN is how invoices find their party. Add it in {{ c.erp_system }} where the party is registered, then upload again: {{ partyLog.no_gstin.slice(0, 15).join(", ") }}{{ partyLog.no_gstin.length > 15 ? " …" : "" }}</div>
 						<ul class="t2" style="font-size:12.5px"><li v-for="l in partyLog.log" :key="l">{{ l }}</li></ul></div></div>
 				</div>
 				<a class="btn mt" :href="`/desk/kpo-party?client=${c.name}`" target="_blank"><Icon name="external" />Open party list</a>

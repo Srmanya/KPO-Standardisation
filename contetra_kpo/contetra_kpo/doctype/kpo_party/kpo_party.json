@@ -23,6 +23,8 @@
   "udyam_no",
   "credit_days",
   "erp_status",
+  "confirmed_by",
+  "confirmed_on",
   "bank_sb",
   "beneficiary_name",
   "bank_account_no",
@@ -140,11 +142,24 @@
    "fieldname": "erp_status",
    "fieldtype": "Select",
    "label": "In client ERP",
-   "options": "In ERP\nTo create in ERP",
+   "options": "In ERP\nConfirmed by maker\nNot found in last upload",
    "default": "In ERP",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "description": "Masters live in the client ERP. A party added here is marked To create in ERP until the next supplier list upload finds it."
+   "description": "Masters live in the client ERP. Confirmed by maker = created in the ERP by the team, to be confirmed by the next supplier list upload."
+  },
+  {
+   "fieldname": "confirmed_by",
+   "fieldtype": "Link",
+   "label": "Created in ERP by",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "confirmed_on",
+   "fieldtype": "Datetime",
+   "label": "Created in ERP on",
+   "read_only": 1
   },
   {
    "fieldname": "bank_sb",

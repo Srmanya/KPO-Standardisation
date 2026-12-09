@@ -143,24 +143,15 @@ def detect_module(client, data):
 
 
 def apply_extraction(doc, data):
-	"""Fills an entry from extracted JSON. The party is matched by GSTIN, else created as a draft master."""
+	"""Fills an entry from extracted JSON. The party is matched by GSTIN; one not in the ERP list stays unlinked until the maker creates it there."""
 	sale = doc.packet_type in ("Sales Invoice", "Credit Note")
 	party_gstin = gst.normalise_gstin(data.get("buyer_gstin") if sale else data.get("seller_gstin"))
 	party_name = (data.get("buyer_name") if sale else data.get("seller_name")) or ""
-	party_type = "Customer" if sale else ("Employee" if doc.packet_type == "Expense Claim" else "Supplier")
-	party = None
-	if party_gstin:
-		party = frappe.db.get_value("KPO Party", {"client": doc.client, "gstin": party_gstin, "party_type": party_type})
-	if not party and party_name:
-		party = frappe.db.get_value("KPO Party", {"client": doc.client, "party_name": party_name.strip(), "party_type": party_type})
-	if not party and party_name and party_type != "Employee":
-		from contetra_kpo.kpo.api import quick_party
+	from contetra_kpo.kpo import parties
 
-		try:
-			party = quick_party(doc.client, party_type, party_name.strip()[:140], party_gstin if gst.is_valid_gstin(party_gstin) else None)["name"]
-		except Exception:
-			frappe.clear_last_message()
-			party = None
+	party = parties.match(doc.client, parties.party_type_for(doc.packet_type), party_gstin, party_name)
+	if party_name:
+		doc.doc_party_name = party_name.strip()[:140]
 	if party:
 		doc.party = party
 	if party_gstin:

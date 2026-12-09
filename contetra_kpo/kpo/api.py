@@ -171,7 +171,7 @@ def _ledger_names(names):
 def packet_payload(doc):
 	d = doc.as_dict(no_default_fields=False)
 	ledgers = _ledger_names([i.ledger for i in doc.items] + [l.ledger for l in doc.lines])
-	party = frappe.db.get_value("KPO Party", doc.party, ["party_name", "gstin", "pan", "party_type", "tds_section", "msme_registered"], as_dict=True) if doc.party else None
+	party = frappe.db.get_value("KPO Party", doc.party, ["party_name", "gstin", "pan", "party_type", "tds_section", "msme_registered", "erp_status", "confirmed_by"], as_dict=True) if doc.party else None
 	user = frappe.session.user
 	editable = doc.status in OPEN and doc.has_permission("write")
 	actions = []
@@ -211,7 +211,16 @@ def packet_payload(doc):
 		"events": events,
 		"client": frappe.db.get_value("KPO Client", doc.client, ["client_name", "state_code", "erp_system"], as_dict=True) if doc.client else None,
 		"dimensions": _dims_for(doc.client),
+		"new_party": _new_party(doc),
 	}
+
+
+def _new_party(doc):
+	if doc.party or doc.packet_type in ("Payroll JV", "Journal", "Payment") or not (doc.get("doc_party_name") or doc.party_gstin):
+		return None
+	from contetra_kpo.kpo import parties
+
+	return parties.details_to_create(doc)
 
 
 def _dims_for(client):
@@ -230,7 +239,7 @@ def get_packet(name):
 
 
 EDITABLE_FIELDS = [
-	"client", "packet_type", "party", "party_gstin", "place_of_supply", "reverse_charge", "document_no",
+	"client", "packet_type", "party", "doc_party_name", "party_gstin", "place_of_supply", "reverse_charge", "document_no",
 	"document_date", "posting_date", "narration", "document_total", "tds_section", "attachment", "received_on", "po_no",
 ]
 ITEM_FIELDS = ["description", "hsn_sac", "qty", "rate", "taxable_value", "gst_rate", "cgst", "sgst", "igst", "ledger", "cost_centre", "coding_source", "dims", "po_no", "item_code"]
@@ -349,21 +358,10 @@ def tds_sections():
 
 
 @frappe.whitelist()
-def quick_party(client, party_type, party_name, gstin=None, default_ledger=None):
-	"""Maker raises a party master without leaving the packet."""
-	ledger_type = "Party"
-	party_ledger = frappe.db.get_value(
-		"KPO Ledger", {"client": client, "ledger_type": ledger_type,
-			"ledger_name": ["like", "%Debtor%" if party_type == "Customer" else "%Creditor%"]}
-	)
-	doc = frappe.get_doc(
-		{
-			"doctype": "KPO Party", "client": client, "party_type": party_type, "party_name": party_name,
-			"gstin": gstin or None, "party_ledger": party_ledger, "default_ledger": default_ledger or None,
-			"erp_status": "To create in ERP",
-		}
-	).insert()
-	return {"name": doc.name, "party_name": doc.party_name, "gstin": doc.gstin, "state_code": doc.state_code}
+def created_in_erp(packet, party_name=None, gstin=None):
+	from contetra_kpo.kpo import parties
+
+	return parties.created_in_erp(packet, party_name, gstin)
 
 
 # ------------------------------------------------------------------ overview
@@ -791,7 +789,7 @@ def parties_import(client, file_url):
 	creditors = frappe.db.get_value("KPO Ledger", {"client": client, "reporting_head": "Trade payables"})
 	debtors = frappe.db.get_value("KPO Ledger", {"client": client, "reporting_head": "Trade receivables"})
 	made = updated = skipped = bank_changed = 0
-	log = []
+	log, no_gstin, seen, touched = [], [], set(), set()
 	for r in recs:
 		name = str(r.get("name") or "").strip()
 		t = str(r.get("type") or "").lower()
@@ -815,20 +813,28 @@ def parties_import(client, file_url):
 			values["udyam_no"] = str(r.get("udyam")).strip()
 		if r.get("credit_days") not in (None, ""):
 			values["credit_days"] = frappe.utils.cint(frappe.utils.flt(r.get("credit_days")))
+		seen.add((ptype, name.lower()))
+		if not gstin and ptype in ("Supplier", "Customer"):
+			no_gstin.append(name)
 		existing = frappe.db.get_value("KPO Party", {"client": client, "party_name": name, "party_type": ptype})
+		if not existing and gstin and g.is_valid_gstin(gstin):
+			existing = frappe.db.get_value("KPO Party", {"client": client, "gstin": gstin, "party_type": ptype})
 		try:
 			if existing:
 				doc = frappe.get_doc("KPO Party", existing)
 				was_verified = doc.bank_verified
+				if doc.party_name != name:
+					doc.party_name = name  # the ERP's spelling wins
 				doc.update({k: v for k, v in values.items() if v is not None or k in ("gstin",)})
 				doc.save()
+				touched.add(doc.name)
 				updated += 1
 				if was_verified and not doc.bank_verified:
 					bank_changed += 1
 					log.append(f"{name}: bank details changed in the ERP, verification cleared")
 			else:
-				frappe.get_doc({"doctype": "KPO Party", "client": client, "party_type": ptype, "party_name": name,
-					"party_ledger": debtors if ptype == "Customer" else creditors if ptype == "Supplier" else None, **values}).insert()
+				touched.add(frappe.get_doc({"doctype": "KPO Party", "client": client, "party_type": ptype, "party_name": name,
+					"party_ledger": debtors if ptype == "Customer" else creditors if ptype == "Supplier" else None, **values}).insert().name)
 				made += 1
 			if gstin and not g.is_valid_gstin(gstin):
 				log.append(f"{name}: GSTIN {gstin} invalid, left blank")
@@ -837,10 +843,17 @@ def parties_import(client, file_url):
 			skipped += 1
 			log.append(f"{name}: {frappe.utils.strip_html(str(e))[:120]}")
 	frappe.db.set_value("KPO Client", client, "parties_as_of", nowdate())
-	pending = frappe.get_all("KPO Party", filters={"client": client, "erp_status": "To create in ERP"}, pluck="party_name")
-	if pending:
-		log.append(f"Still to create in the ERP: {', '.join(pending[:10])}")
-	return {"created": made, "updated": updated, "bank_changed": bank_changed, "skipped": skipped, "log": log[:50], "setup": setup_get(client)}
+	# parties a maker confirmed as created in the ERP must now be in the list
+	types_in_file = {t for t, _ in seen}
+	missing = []
+	for p in frappe.get_all("KPO Party", filters={"client": client, "erp_status": ["in", ["Confirmed by maker", "Not found in last upload"]]}, fields=["name", "party_name", "party_type"]):
+		if p.party_type in types_in_file and p.name not in touched:
+			frappe.db.set_value("KPO Party", p.name, "erp_status", "Not found in last upload")
+			missing.append(p.party_name)
+	if missing:
+		log.insert(0, f"Marked created in the ERP but not in this list: {', '.join(missing[:10])}. Their entries are blocked until fixed.")
+	return {"created": made, "updated": updated, "bank_changed": bank_changed, "skipped": skipped, "no_gstin": no_gstin[:200],
+		"not_found": missing, "log": log[:50], "setup": setup_get(client)}
 
 
 PO_SYNONYMS = {

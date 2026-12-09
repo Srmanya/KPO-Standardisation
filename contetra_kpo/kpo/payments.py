@@ -304,8 +304,8 @@ def run_checks(b):
 		if not p:
 			checks.error("PARTY", f"{tag}: supplier is not in the master. Add the supplier with bank details first.")
 			continue
-		if p.erp_status == "To create in ERP":
-			checks.error("PARTY_NOT_IN_ERP", f"{tag}: supplier was added in the Workbench and is not in {c.erp_system} yet. Create it there and reload the supplier list.")
+		if p.erp_status != "In ERP":
+			checks.error("PARTY_NOT_IN_ERP", f"{tag}: supplier is not yet confirmed by a {c.erp_system} supplier list upload. Upload the list, then pay.")
 		if not (p.bank_account_no and p.ifsc and p.beneficiary_name):
 			checks.error("BANK_DETAILS", f"{tag}: bank details missing in the {c.erp_system} supplier master. Add them there and reload the supplier list.")
 		elif not IFSC_RE.match(p.ifsc or ""):

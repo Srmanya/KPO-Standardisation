@@ -17,6 +17,7 @@
   "doc_sb",
   "party",
   "party_name",
+  "doc_party_name",
   "party_gstin",
   "place_of_supply",
   "reverse_charge",
@@ -152,6 +153,12 @@
    "read_only": 1,
    "fetch_from": "party.party_name",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "doc_party_name",
+   "fieldtype": "Data",
+   "label": "Party name (as on document)",
+   "description": "Kept when the party is not in the client ERP yet."
   },
   {
    "fieldname": "party_gstin",
