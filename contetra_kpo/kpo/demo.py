@@ -22,6 +22,7 @@ USERS = [
 	("ja2@contetra.test", "Rohan", "Junior Accountant"),
 	("po1@contetra.test", "Priya", "Project Owner"),
 	("vh@contetra.test", "Vikram", "Vertical Head"),
+	("admin@contetra.test", "Kavya", "KPO Admin"),
 ]
 
 CLIENTS = [
@@ -30,14 +31,14 @@ CLIENTS = [
 		"client_name": "Acme Foods Private Limited (demo)",
 		"erp_system": "Tally Prime",
 		"gstin": make_gstin("27", "AAACA1234A"),
-		"team": ["ja1@contetra.test"],
+		"team": [("ja1@contetra.test", 60)],
 	},
 	{
 		"client_code": "BLUE",
 		"client_name": "Bluestone Retail LLP (demo)",
 		"erp_system": "Zoho Books",
 		"gstin": make_gstin("29", "AAFFB5678B"),
-		"team": ["ja2@contetra.test", "ja1@contetra.test"],
+		"team": [("ja2@contetra.test", 100), ("ja1@contetra.test", 40)],
 	},
 ]
 
@@ -96,6 +97,7 @@ def create_demo(reset=0):
 	frappe.db.commit()
 	_bank_reco("ACME")
 	_gst_reco("ACME")
+	_payables("ACME")
 	_month_close("ACME")
 	frappe.db.commit()
 	print("Demo ready. Users (password Demo@12345):", ", ".join(u[0] for u in USERS))
@@ -105,6 +107,7 @@ def _reset():
 	for dt in [
 		"KPO Export Batch", "KPO Bank Reconciliation", "KPO GST Reconciliation", "KPO Bulk Upload",
 		"KPO Packet", "KPO Coding Rule", "KPO Token Ledger", "KPO Month Close", "KPO Inbox Item",
+		"KPO Payment Batch", "KPO Vendor Reconciliation", "KPO AP Item",
 	]:
 		frappe.db.delete(dt)
 	for c in CLIENTS:
@@ -146,7 +149,7 @@ def _client(c):
 				"gstin": c["gstin"],
 				"project_owner": "po1@contetra.test",
 				"vertical_head": "vh@contetra.test",
-				"team": [{"user": u, "member_role": "Junior Accountant"} for u in c["team"]],
+				"team": [{"user": u, "member_role": "Junior Accountant", "allocation_pct": pct} for u, pct in c["team"]],
 			}
 		).insert(ignore_permissions=True)
 	led = {}
@@ -456,3 +459,67 @@ def _month_close(code):
 	close.refresh(doc)
 	doc.save()
 	_as("Administrator")
+
+
+def _payables(code):
+	"""Fictitious bank details, open payables, a proposed payment batch and a vendor reconciliation."""
+	from contetra_kpo.kpo import payments, vendor_reco
+
+	frappe.db.set_value("KPO Ledger", _ledger(code, "HDFC Bank Current A/c"), "bank_account_no", "000111222333")
+	today = getdate(nowdate())
+	bank = {
+		"Shree Ganesh Packaging": ("SHREE GANESH PACKAGING", "000900100201", "DEMO0000101", "Micro", 1),
+		"Deccan Agro Traders": ("DECCAN AGRO TRADERS", "000900100202", "DEMO0000102", None, 1),
+		"Kaveri Logistics": ("KAVERI LOGISTICS PVT LTD", "000900100203", "DEMO0000103", None, 1),
+		"Mehta and Associates CA": ("MEHTA AND ASSOCIATES", "000900100204", "DEMO0000104", None, 0),
+		"Sunrise Estates": ("SUNRISE ESTATES", "000900100205", "DEMO0000105", None, 1),
+		"Coolair Services": ("COOLAIR SERVICES", "", "", "Small", 0),
+	}
+	for name, (ben, acct, ifsc, cat, verified) in bank.items():
+		p = frappe.get_doc("KPO Party", _party(code, name))
+		p.beneficiary_name, p.bank_account_no, p.ifsc = ben, acct or None, ifsc or None
+		if cat:
+			p.msme_registered, p.msme_category = 1, cat
+		p.save(ignore_permissions=True)
+		if verified:
+			p.db_set({"bank_verified": 1, "bank_verified_by": "po1@contetra.test", "bank_verified_on": frappe.utils.now_datetime()})
+	d = lambda n: add_days(today, -n).strftime("%d-%m-%Y")
+	rows = [["Party", "Bill No", "Bill Date", "Due Date", "Bill Amount", "Pending Amount"],
+		["Shree Ganesh Packaging", "SGP/0088", d(52), "", 84960, "84,960.00 Cr"],
+		["Shree Ganesh Packaging", "SGP/0101", d(20), "", 49560, "49,560.00 Cr"],
+		["Deccan Agro Traders", "DAT-2291", d(70), d(35), 236000, "1,36,000.00 Cr"],
+		["Deccan Agro Traders", "DAT-2304", d(12), d(-48), 90300, "90,300.00 Cr"],
+		["Kaveri Logistics", "KL/556", d(80), d(50), 41300, "41,300.00 Cr"],
+		["Kaveri Logistics", "Advance", d(15), "", 15000, "15,000.00 Dr"],
+		["Mehta and Associates CA", "MA/2026/77", d(35), d(5), 59000, "59,000.00 Cr"],
+		["Sunrise Estates", "SE/RENT/11", d(8), d(1), 225000, "2,25,000.00 Cr"],
+		["Coolair Services", "CA/540", d(25), "", 14160, "14,160.00 Cr"],
+		["Ramesh Hardware", "RH/17", d(130), "", 8260, "8,260.00 Cr"],
+	]
+	payments.load_open_items(code, save_file("KPO Client", code, "Demo open payables.csv", _csv(rows)), today)
+	hold = frappe.db.get_value("KPO AP Item", {"client": code, "bill_no": "MA/2026/77"})
+	frappe.db.set_value("KPO AP Item", hold, {"on_hold": 1, "hold_reason": "Fee dispute with client"})
+
+	frappe.set_user("ja1@contetra.test")
+	b = payments.propose(code, _ledger(code, "HDFC Bank Current A/c"), add_days(today, 1), add_days(today, 3), bank_balance=500000)
+	b.save()
+	frappe.set_user("Administrator")
+
+	# vendor statement for Deccan Agro: one bill they raised that is not booked, our payment in transit
+	vend = [["Date", "Invoice No", "Particulars", "Debit", "Credit"],
+		[d(70), "DAT-2291", "Sales invoice", 236000, ""],
+		[d(55), "NEFT 88213", "Payment received", "", 100000],
+		[d(12), "DAT-2304", "Sales invoice", 90300, ""],
+		[d(6), "DAT-2311", "Sales invoice", 47200, ""]]
+	books = [["Date", "Vch No", "Particulars", "Debit", "Credit"],
+		[d(70), "DAT-2291", "Purchase", "", 236000],
+		[d(54), "PAY-0091", "HDFC Bank", 100000, ""],
+		[d(12), "DAT-2304", "Purchase", "", 90300],
+		[d(2), "PAY-0102", "HDFC Bank", 50000, ""]]
+	v = frappe.get_doc({"doctype": "KPO Vendor Reconciliation", "client": code, "party": _party(code, "Deccan Agro Traders"), "to_date": today})
+	v.insert(ignore_permissions=True)
+	v.vendor_file = save_file(v.doctype, v.name, "Deccan Agro statement.csv", _csv(vend), "vendor_file")
+	v.books_file = save_file(v.doctype, v.name, "Deccan Agro ledger from Tally.csv", _csv(books), "books_file")
+	vendor_reco.load(v)
+	vendor_reco.match(v)
+	v.save(ignore_permissions=True)

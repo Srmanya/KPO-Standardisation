@@ -18,6 +18,18 @@ TDS_SECTIONS = [
 
 STARTER_TEMPLATES = [
 	{
+		"template_name": "Bank bulk payment (generic NEFT RTGS)",
+		"erp_system": "Other",
+		"packet_type": "All Packet Types",
+		"row_level": "Bank Payment",
+		"date_format": "dd/mm/yyyy",
+		"cols": [
+			("pay_mode", "Transaction Type"), ("pay_debit_account", "Debit Account No"), ("pay_amount", "Amount"),
+			("pay_beneficiary", "Beneficiary Name"), ("pay_account", "Beneficiary Account No"), ("pay_ifsc", "IFSC Code"),
+			("pay_date", "Value Date"), ("pay_reference", "Customer Reference"), ("pay_narration", "Remarks"), ("pay_party_code", "Beneficiary Code"),
+		],
+	},
+	{
 		"template_name": "Tally Prime Journal (one row per line)",
 		"erp_system": "Tally Prime",
 		"packet_type": "All Packet Types",
@@ -156,7 +168,7 @@ def make_starter_templates():
 				"packet_type": t["packet_type"],
 				"row_level": t["row_level"],
 				"date_format": t.get("date_format", "dd-mm-yyyy"),
-				"file_format": "xlsx",
+				"file_format": t.get("file_format", "xlsx"),
 				"include_header": 1,
 				"is_starter": 1,
 				"fields": [

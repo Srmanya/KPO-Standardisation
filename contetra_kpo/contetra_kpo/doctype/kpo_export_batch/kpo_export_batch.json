@@ -53,7 +53,7 @@
    "fieldname": "packet_type",
    "fieldtype": "Select",
    "label": "Packet Type",
-   "options": "Purchase Invoice\nSales Invoice\nDebit Note\nCredit Note\nExpense Claim\nPayroll JV\nJournal",
+   "options": "Purchase Invoice\nSales Invoice\nDebit Note\nCredit Note\nExpense Claim\nPayroll JV\nJournal\nPayment",
    "reqd": 1,
    "default": "Purchase Invoice",
    "in_list_view": 1

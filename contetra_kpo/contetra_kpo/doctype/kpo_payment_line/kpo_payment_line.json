@@ -1,0 +1,148 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "party",
+  "party_name",
+  "ap_item",
+  "bill_no",
+  "bill_date",
+  "due_date",
+  "outstanding",
+  "pay_amount",
+  "msme",
+  "beneficiary_name",
+  "bank_account_no",
+  "ifsc",
+  "payment_mode",
+  "line_status",
+  "utr",
+  "packet",
+  "remark"
+ ],
+ "fields": [
+  {
+   "fieldname": "party",
+   "fieldtype": "Link",
+   "label": "Supplier",
+   "options": "KPO Party",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "party_name",
+   "fieldtype": "Data",
+   "label": "Party Name"
+  },
+  {
+   "fieldname": "ap_item",
+   "fieldtype": "Link",
+   "label": "Open item",
+   "options": "KPO AP Item"
+  },
+  {
+   "fieldname": "bill_no",
+   "fieldtype": "Data",
+   "label": "Bill No",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "bill_date",
+   "fieldtype": "Date",
+   "label": "Bill Date"
+  },
+  {
+   "fieldname": "due_date",
+   "fieldtype": "Date",
+   "label": "Due Date",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "outstanding",
+   "fieldtype": "Currency",
+   "label": "Outstanding",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "pay_amount",
+   "fieldtype": "Currency",
+   "label": "Pay Amount",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "msme",
+   "fieldtype": "Check",
+   "label": "MSME"
+  },
+  {
+   "fieldname": "beneficiary_name",
+   "fieldtype": "Data",
+   "label": "Beneficiary Name"
+  },
+  {
+   "fieldname": "bank_account_no",
+   "fieldtype": "Data",
+   "label": "Bank Account No"
+  },
+  {
+   "fieldname": "ifsc",
+   "fieldtype": "Data",
+   "label": "IFSC"
+  },
+  {
+   "fieldname": "payment_mode",
+   "fieldtype": "Select",
+   "label": "Payment Mode",
+   "options": "NEFT\nRTGS\nIMPS\nIFT",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "line_status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Proposed\nPaid\nFailed",
+   "default": "Proposed",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "utr",
+   "fieldtype": "Data",
+   "label": "UTR / bank reference"
+  },
+  {
+   "fieldname": "packet",
+   "fieldtype": "Link",
+   "label": "Payment entry",
+   "options": "KPO Packet",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remark",
+   "fieldtype": "Data",
+   "label": "Remark"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Payment Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "istable": 1,
+ "editable_grid": 1
+}

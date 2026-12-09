@@ -9,6 +9,7 @@ from frappe.utils import flt
 HEADER = "Document"
 ITEM = "Item"
 LINE = "Journal Line"
+PAYMENT = "Bank Payment"
 
 # key: (label, level, kind)   kind: text | date | amount | number
 FIELDS = {
@@ -70,6 +71,21 @@ FIELDS = {
 	"line_party": ("Line Party", LINE, "text"),
 	"line_cost_centre": ("Line Cost Centre", LINE, "text"),
 	"line_narration": ("Line Narration", LINE, "text"),
+	# bank payment files (one row per payment line of a payment batch)
+	"pay_batch_id": ("Payment Batch ID", PAYMENT, "text"),
+	"pay_reference": ("Payment Reference", PAYMENT, "text"),
+	"pay_mode": ("Payment Mode (NEFT / RTGS / IMPS / IFT)", PAYMENT, "text"),
+	"pay_date": ("Payment Date", PAYMENT, "date"),
+	"pay_amount": ("Payment Amount", PAYMENT, "amount"),
+	"pay_debit_account": ("Debit Account No", PAYMENT, "text"),
+	"pay_beneficiary": ("Beneficiary Name", PAYMENT, "text"),
+	"pay_account": ("Beneficiary Account No", PAYMENT, "text"),
+	"pay_ifsc": ("Beneficiary IFSC", PAYMENT, "text"),
+	"pay_party_code": ("Vendor Code", PAYMENT, "text"),
+	"pay_party_name": ("Vendor Name", PAYMENT, "text"),
+	"pay_bills": ("Bill Numbers", PAYMENT, "text"),
+	"pay_narration": ("Payment Narration", PAYMENT, "text"),
+	"pay_client_code": ("Client Code", PAYMENT, "text"),
 }
 
 SPECIAL = {
@@ -77,11 +93,11 @@ SPECIAL = {
 	"__blank__": ("Blank Column", "Any", "text"),
 }
 
-LEVEL_FOR_ROW = {"Document": {HEADER}, "Item": {HEADER, ITEM}, "Journal Line": {HEADER, LINE}}
+LEVEL_FOR_ROW = {"Document": {HEADER}, "Item": {HEADER, ITEM}, "Journal Line": {HEADER, LINE}, "Bank Payment": {PAYMENT}}
 
 
 def catalogue(row_level=None):
-	allowed = LEVEL_FOR_ROW.get(row_level, {HEADER, ITEM, LINE})
+	allowed = LEVEL_FOR_ROW.get(row_level, {HEADER, ITEM, LINE, PAYMENT})
 	return [
 		{"key": k, "label": v[0], "level": v[1], "kind": v[2]}
 		for k, v in FIELDS.items()

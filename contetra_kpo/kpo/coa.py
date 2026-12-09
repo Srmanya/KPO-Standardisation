@@ -310,6 +310,8 @@ def detect_modules(client):
 		add("GST Reconciliation", "GSTIN and input GST ledgers")
 	if c.tds_payable_ledger or re.search(r"\btds\b", names):
 		add("TDS", "TDS ledger")
+	if "Bank" in types and ("Trade payables" in heads_used or "Party" in types):
+		add("Payments", "Bank and creditor ledgers")
 	if frappe.db.exists("KPO PO Line", {"client": client}):
 		add("PO and GRN Matching", "PO register loaded")
 	add("Journal", "Always on")

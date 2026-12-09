@@ -1,0 +1,95 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "side",
+  "txn_date",
+  "doc_no",
+  "particulars",
+  "amount",
+  "match_status",
+  "match_ref",
+  "difference",
+  "action"
+ ],
+ "fields": [
+  {
+   "fieldname": "side",
+   "fieldtype": "Select",
+   "label": "Side",
+   "options": "Vendor\nBooks",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "txn_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "doc_no",
+   "fieldtype": "Data",
+   "label": "Document",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "particulars",
+   "fieldtype": "Data",
+   "label": "Particulars"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Positive = bill (we owe more), negative = payment or credit."
+  },
+  {
+   "fieldname": "match_status",
+   "fieldtype": "Select",
+   "label": "Result",
+   "options": "Unmatched\nMatched\nAmount difference\nProbable\nMissing in books\nMissing in vendor statement",
+   "default": "Unmatched",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "match_ref",
+   "fieldtype": "Data",
+   "label": "Match Ref",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "difference",
+   "fieldtype": "Currency",
+   "label": "Difference"
+  },
+  {
+   "fieldname": "action",
+   "fieldtype": "Data",
+   "label": "Next action"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Vendor Reco Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "istable": 1,
+ "editable_grid": 1
+}

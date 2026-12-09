@@ -87,7 +87,7 @@ def run(doc, client, party, checks, tol):
 			checks.error("LEDGER_NATURE", f"Line {i}: {m.ledger_name} is a {m.ledger_type} ledger; a {doc.packet_type} line must go to {' or '.join(sorted(allowed))}.")
 		if flt(it.taxable_value) < 0:
 			checks.error("NEGATIVE_LINE", f"Line {i}: negative amount. Use a {'Debit' if doc.packet_type in EXPENSE_SIDE else 'Credit'} Note instead.")
-		elif not flt(it.taxable_value) and doc.packet_type not in ("Payroll JV", "Journal"):
+		elif not flt(it.taxable_value) and doc.packet_type not in ("Payroll JV", "Journal", "Payment"):
 			checks.error("ZERO_LINE", f"Line {i}: amount is zero.")
 		tax = flt(it.cgst) + flt(it.sgst) + flt(it.igst)
 		if tax and not it.hsn_sac and doc.packet_type != "Expense Claim":
@@ -110,7 +110,7 @@ def run(doc, client, party, checks, tol):
 		checks.error("DATE_ORDER", "Document date is after the posting date.")
 
 	# 5. journals: no GST through a manual journal, no one sided lines
-	if doc.packet_type in ("Payroll JV", "Journal"):
+	if doc.packet_type in ("Payroll JV", "Journal", "Payment"):
 		gst_ledgers = {client.get(f) for f in ("input_cgst_ledger", "input_sgst_ledger", "input_igst_ledger", "output_cgst_ledger", "output_sgst_ledger", "output_igst_ledger") if client.get(f)}
 		if any(l.ledger in gst_ledgers for l in lines):
 			checks.warn("GST_IN_JV", "GST ledger used in a manual journal. GST should come through an invoice or note.")
@@ -120,7 +120,7 @@ def run(doc, client, party, checks, tol):
 	# 6. dimensions
 	dims = client_dimensions(doc.client)
 	if dims:
-		rows = items if doc.packet_type not in ("Payroll JV", "Journal") else lines
+		rows = items if doc.packet_type not in ("Payroll JV", "Journal", "Payment") else lines
 		for i, r in enumerate(rows, start=1):
 			m = meta.get(r.ledger)
 			if not m:

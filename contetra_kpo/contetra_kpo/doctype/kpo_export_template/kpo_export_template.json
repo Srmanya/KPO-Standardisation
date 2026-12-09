@@ -46,7 +46,7 @@
    "fieldname": "packet_type",
    "fieldtype": "Select",
    "label": "Applies To",
-   "options": "All Packet Types\nPurchase Invoice\nSales Invoice\nDebit Note\nCredit Note\nExpense Claim\nPayroll JV\nJournal",
+   "options": "All Packet Types\nPurchase Invoice\nSales Invoice\nDebit Note\nCredit Note\nExpense Claim\nPayroll JV\nJournal\nPayment",
    "default": "All Packet Types",
    "in_list_view": 1
   },
@@ -58,7 +58,7 @@
    "fieldname": "row_level",
    "fieldtype": "Select",
    "label": "One Row Per",
-   "options": "Document\nItem\nJournal Line",
+   "options": "Document\nItem\nJournal Line\nBank Payment",
    "default": "Journal Line",
    "reqd": 1,
    "in_list_view": 1

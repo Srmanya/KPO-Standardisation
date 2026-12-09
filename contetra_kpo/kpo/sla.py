@@ -10,6 +10,7 @@ SLA_FIELD = {
 	"Expense Claim": "sla_expense_days",
 	"Payroll JV": "sla_payroll_days",
 	"Journal": "sla_payroll_days",
+	"Payment": "sla_payroll_days",
 	"KPO Bank Reconciliation": "sla_bank_days",
 	"KPO GST Reconciliation": "sla_gst_days",
 }

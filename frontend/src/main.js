@@ -3,6 +3,7 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import App from "./App.vue";
 import "./style.css";
 import Queue from "./views/Queue.vue";
+import Payments from "./views/Payments.vue";
 import Packet from "./views/Packet.vue";
 import Review from "./views/Review.vue";
 import Overview from "./views/Overview.vue";
@@ -19,8 +20,10 @@ import MonthClose from "./views/MonthClose.vue";
 import { store } from "./store";
 
 const routes = [
-	{ path: "/", redirect: () => (store.boot && store.boot.is_lead ? "/overview" : store.boot && store.boot.is_checker ? "/review" : "/queue") },
-	{ path: "/queue", component: Queue, meta: { title: "My Queue" } },
+	{ path: "/", redirect: () => { const b = store.boot || {}; return b.role === "Vertical Head" ? "/overview" : b.role === "KPO Admin" ? "/resources" : b.role === "Project Owner" ? "/review" : "/queue"; } },
+	{ path: "/queue", component: Queue, meta: { title: "My work" } },
+	{ path: "/payments", component: Payments, meta: { title: "Payments" } },
+	{ path: "/payments/:name", component: Payments, meta: { title: "Payment batch" } },
 	{ path: "/packet/new", component: Packet, meta: { title: "New Packet" } },
 	{ path: "/packet/:name", component: Packet, meta: { title: "Packet" } },
 	{ path: "/review", component: Review, meta: { title: "Review" } },

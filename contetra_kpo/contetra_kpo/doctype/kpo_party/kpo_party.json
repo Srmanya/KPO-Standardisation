@@ -19,7 +19,18 @@
   "cb2",
   "tds_section",
   "msme_registered",
-  "credit_days"
+  "msme_category",
+  "udyam_no",
+  "credit_days",
+  "bank_sb",
+  "beneficiary_name",
+  "bank_account_no",
+  "ifsc",
+  "cb3",
+  "bank_verified",
+  "bank_verified_by",
+  "bank_verified_on",
+  "bank_proof"
  ],
  "fields": [
   {
@@ -105,9 +116,72 @@
    "label": "MSME Registered"
   },
   {
+   "fieldname": "msme_category",
+   "fieldtype": "Select",
+   "label": "MSME Category",
+   "options": "\nMicro\nSmall\nMedium",
+   "depends_on": "msme_registered"
+  },
+  {
+   "fieldname": "udyam_no",
+   "fieldtype": "Data",
+   "label": "Udyam Registration No",
+   "depends_on": "msme_registered"
+  },
+  {
    "fieldname": "credit_days",
    "fieldtype": "Int",
-   "label": "Credit Days"
+   "label": "Credit Days",
+   "description": "Agreed credit period. For micro and small suppliers payment is due within this, capped at 45 days (15 days when nothing is agreed)."
+  },
+  {
+   "fieldname": "bank_sb",
+   "fieldtype": "Section Break",
+   "label": "Bank details for payments"
+  },
+  {
+   "fieldname": "beneficiary_name",
+   "fieldtype": "Data",
+   "label": "Beneficiary Name"
+  },
+  {
+   "fieldname": "bank_account_no",
+   "fieldtype": "Data",
+   "label": "Bank Account No"
+  },
+  {
+   "fieldname": "ifsc",
+   "fieldtype": "Data",
+   "label": "IFSC"
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bank_verified",
+   "fieldtype": "Check",
+   "label": "Bank details verified",
+   "read_only": 1,
+   "description": "Set by a Project Owner after checking a cancelled cheque or bank letter. Changing any bank detail clears it."
+  },
+  {
+   "fieldname": "bank_verified_by",
+   "fieldtype": "Link",
+   "label": "Bank Verified By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bank_verified_on",
+   "fieldtype": "Datetime",
+   "label": "Bank Verified On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bank_proof",
+   "fieldtype": "Attach",
+   "label": "Bank proof (cancelled cheque / letter)"
   }
  ],
  "index_web_pages_for_search": 0,
@@ -179,7 +253,7 @@
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
- "track_changes": 0,
+ "track_changes": 1,
  "title_field": "party_name",
  "search_fields": "party_name,gstin,client",
  "show_title_field_in_link": 1,

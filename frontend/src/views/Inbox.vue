@@ -1,14 +1,15 @@
 <template>
-	<TopBar title="Inbox">
+	<TopBar v-if="!embedded" title="Inbox">
 		<button class="btn" @click="process" :disabled="busy"><Icon name="refresh" />Process now</button>
 	</TopBar>
-	<div class="content">
+	<div :class="embedded ? '' : 'content'">
 		<div class="grid" style="grid-template-columns: 1fr 340px">
 			<div class="card">
 				<div class="card-b">
 					<div class="row" style="margin-bottom:14px">
 						<div class="field grow"><label>Client</label>
 							<select class="select" v-model="client"><option v-for="c in store.boot.clients" :key="c.name" :value="c.name">{{ c.client_name }}</option></select></div>
+						<button v-if="embedded" class="btn" style="align-self:flex-end" @click="process" :disabled="busy"><Icon name="refresh" />Process now</button>
 					</div>
 					<div class="drop" :class="{ over }" @click="pick" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="drop">
 						<input ref="inp" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.zip" hidden @change="(e) => send([...e.target.files])" />
@@ -25,7 +26,7 @@
 						<li>Every 5 minutes the system picks them up. Duplicates are caught by file fingerprint.</li>
 						<li v-if="aiOn">Claude reads each document, detects the module and creates a checked draft entry.</li>
 						<li v-else>AI is off: each file becomes an entry with the document attached, for keying.</li>
-						<li>The entry appears in My Queue with its checks.</li>
+						<li>The entry appears under To do in My work, with its checks.</li>
 					</ol>
 				</div>
 			</div>
@@ -61,14 +62,15 @@ import { datetime } from "../format";
 import TopBar from "../components/TopBar.vue";
 import Icon from "../components/Icon.vue";
 import StatusPill from "../components/StatusPill.vue";
+defineProps({ embedded: Boolean });
 const TABS = [
-	{ key: "all", label: "All" },
-	{ key: "waiting", label: "Waiting", st: ["New", "Processing"] },
 	{ key: "keying", label: "Needs keying", st: ["Needs Keying", "Failed"] },
+	{ key: "waiting", label: "Being read", st: ["New", "Processing"] },
 	{ key: "created", label: "Created", st: ["Created"] },
 	{ key: "dup", label: "Duplicates", st: ["Duplicate"] },
+	{ key: "all", label: "All" },
 ];
-const rows = ref([]), loading = ref(true), busy = ref(false), aiOn = ref(false), tab = ref("all");
+const rows = ref([]), loading = ref(true), busy = ref(false), aiOn = ref(false), tab = ref("keying");
 const client = ref(store.client || store.boot.clients[0]?.name), over = ref(false), uploading = ref(""), inp = ref(null);
 const clientName = (c) => store.boot.clients.find((x) => x.name === c)?.client_name || c;
 const count = (t) => (t.st ? rows.value.filter((r) => t.st.includes(r.status)).length : rows.value.length);

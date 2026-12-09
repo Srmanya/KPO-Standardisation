@@ -11,7 +11,7 @@ from contetra_kpo.kpo.coding import suggest_ledger
 
 PURCHASE_SIDE = {"Purchase Invoice", "Debit Note", "Expense Claim"}
 SALES_SIDE = {"Sales Invoice", "Credit Note"}
-MANUAL_JV = {"Payroll JV", "Journal"}
+MANUAL_JV = {"Payroll JV", "Journal", "Payment"}
 REVERSED = {"Debit Note", "Credit Note"}  # mirror image of the base document
 EDITABLE_STATES = {"Draft", "Exceptions", "Checked", "Returned"}
 

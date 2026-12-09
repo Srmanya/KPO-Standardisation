@@ -1,0 +1,239 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-09 01:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "client",
+  "party",
+  "party_name",
+  "to_date",
+  "cb1",
+  "status",
+  "vendor_file",
+  "books_file",
+  "tolerance",
+  "sum_sb",
+  "vendor_balance",
+  "books_balance",
+  "difference",
+  "cb2",
+  "matched_count",
+  "missing_in_books_count",
+  "missing_in_vendor_count",
+  "amount_diff_count",
+  "unexplained",
+  "ln_sb",
+  "lines"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "VREC-.YY.-.#####",
+   "default": "VREC-.YY.-.#####",
+   "hidden": 1
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "KPO Client",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "party",
+   "fieldtype": "Link",
+   "label": "Supplier",
+   "options": "KPO Party",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "party_name",
+   "fieldtype": "Data",
+   "label": "Party Name",
+   "fetch_from": "party.party_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "label": "Statement up to",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nIn Progress\nReconciled",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vendor_file",
+   "fieldtype": "Attach",
+   "label": "Vendor statement (xlsx / csv)"
+  },
+  {
+   "fieldname": "books_file",
+   "fieldtype": "Attach",
+   "label": "Party ledger from ERP (xlsx / csv)"
+  },
+  {
+   "fieldname": "tolerance",
+   "fieldtype": "Currency",
+   "label": "Tolerance",
+   "default": "1"
+  },
+  {
+   "fieldname": "sum_sb",
+   "fieldtype": "Section Break",
+   "label": "Summary"
+  },
+  {
+   "fieldname": "vendor_balance",
+   "fieldtype": "Currency",
+   "label": "Balance as per vendor",
+   "read_only": 1
+  },
+  {
+   "fieldname": "books_balance",
+   "fieldtype": "Currency",
+   "label": "Balance as per books",
+   "read_only": 1
+  },
+  {
+   "fieldname": "difference",
+   "fieldtype": "Currency",
+   "label": "Difference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "matched_count",
+   "fieldtype": "Int",
+   "label": "Matched Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "missing_in_books_count",
+   "fieldtype": "Int",
+   "label": "Missing In Books Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "missing_in_vendor_count",
+   "fieldtype": "Int",
+   "label": "Missing In Vendor Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amount_diff_count",
+   "fieldtype": "Int",
+   "label": "Amount Diff Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "unexplained",
+   "fieldtype": "Currency",
+   "label": "Unexplained",
+   "read_only": 1,
+   "description": "Difference left after the open items. Should be nil."
+  },
+  {
+   "fieldname": "ln_sb",
+   "fieldtype": "Section Break",
+   "label": "Lines"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Lines",
+   "options": "KPO Vendor Reco Line"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-09 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Contetra KPO",
+ "name": "KPO Vendor Reconciliation",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Vertical Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Project Owner",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Junior Accountant",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "KPO Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field"
+}

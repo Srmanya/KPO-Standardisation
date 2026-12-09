@@ -52,6 +52,8 @@
   "setup_completed_by",
   "setup_completed_on",
   "email_alias",
+  "ap_as_of",
+  "ap_file",
   "cb6",
   "modules"
  ],
@@ -331,6 +333,18 @@
    "fieldtype": "Data",
    "label": "Inbox email alias",
    "description": "For when email intake is switched on, e.g. acme.kpo@contetra.com"
+  },
+  {
+   "fieldname": "ap_as_of",
+   "fieldtype": "Date",
+   "label": "Open payables as of",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ap_file",
+   "fieldtype": "Attach",
+   "label": "Open payables file",
+   "read_only": 1
   },
   {
    "fieldname": "cb6",

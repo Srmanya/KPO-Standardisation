@@ -16,7 +16,8 @@
   "reporting_head",
   "mapping_source",
   "cb2",
-  "opening_balance"
+  "opening_balance",
+  "bank_account_no"
  ],
  "fields": [
   {
@@ -93,6 +94,13 @@
    "fieldtype": "Currency",
    "label": "Opening Balance",
    "description": "Debit positive."
+  },
+  {
+   "fieldname": "bank_account_no",
+   "fieldtype": "Data",
+   "label": "Bank account no (bank ledgers)",
+   "depends_on": "eval:doc.ledger_type=='Bank'",
+   "description": "Debit account used in bank payment files."
   }
  ],
  "index_web_pages_for_search": 0,

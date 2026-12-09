@@ -21,7 +21,7 @@ class KPOExportTemplate(Document):
 @frappe.whitelist()
 def get_designer_data(template=None):
 	data = {"catalogue": {}, "template": None}
-	for level in ("Document", "Item", "Journal Line"):
+	for level in ("Document", "Item", "Journal Line", "Bank Payment"):
 		data["catalogue"][level] = canonical.catalogue(level)
 	if template:
 		t = frappe.get_doc("KPO Export Template", template)
@@ -66,6 +66,15 @@ def preview(template, client=None, limit=10):
 	from contetra_kpo.kpo import exporter
 
 	t = frappe.get_doc("KPO Export Template", template)
+	if t.row_level == "Bank Payment":
+		from contetra_kpo.kpo import payments
+
+		f = {"client": client or t.client} if (client or t.client) else {}
+		b = frappe.get_all("KPO Payment Batch", filters=f, pluck="name", order_by="modified desc", limit=1)
+		if not b:
+			return {"header": [c.column_header for c in t.fields], "rows": [], "source": "none"}
+		header, data = payments.bank_table(t, frappe.get_doc("KPO Payment Batch", b[0]))
+		return {"header": header, "rows": data[:50], "source": "payments"}
 	filters = {"status": ["in", ["Approved", "Exported"]]}
 	if t.packet_type and t.packet_type != "All Packet Types":
 		filters["packet_type"] = t.packet_type

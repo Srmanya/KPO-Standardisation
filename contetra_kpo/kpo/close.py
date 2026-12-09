@@ -178,6 +178,22 @@ def run_checklist(doc):
 		pay = pk({"packet_type": "Payroll JV", "status": ["in", ["Approved", "Exported"]]})
 		add("Statutory", "Payroll booked", bool(pay), f"{len(pay)} payroll entry(ies)" if pay else "No approved payroll entry this month")
 
+	if "Payments" in modules:
+		from contetra_kpo.kpo import payments
+
+		ag = payments.ageing(doc.client, doc.to_date)
+		if ag["items"]:
+			late = ag["msme_breaches"]
+			add("Payables", "MSME suppliers paid within limit", not late, f"{len(late)} bill(s), ₹{ag['msme_breach_amount']:,.0f} past the MSME limit: pay now, interest is payable and the amount is disallowed for tax if unpaid at year end" if late else "No MSME dues past the limit")
+		else:
+			add("Payables", "Open payables loaded", False, "Upload the bill wise payables report from the ERP", warn=True)
+		stuck = frappe.get_all("KPO Payment Batch", filters={"client": doc.client, "status": ["in", ["Approved", "Uploaded to Bank", "Partly Paid"]], "payment_date": ["<=", doc.to_date]}, pluck="name")
+		add("Payables", "Payment batches closed", not stuck, f"{len(stuck)} batch(es) not yet recorded as paid: {', '.join(stuck[:5])}" if stuck else "All recorded")
+	if "Vendor Reconciliation" in modules:
+		vr = frappe.get_all("KPO Vendor Reconciliation", filters={"client": doc.client, "to_date": ["between", [doc.from_date, doc.to_date]]}, fields=["party_name", "status"])
+		open_v = [v.party_name for v in vr if v.status != "Reconciled"]
+		add("Payables", "Vendor statements reconciled", bool(vr) and not open_v, ("None done this month" if not vr else f"Open: {', '.join(open_v[:5])}" if open_v else f"{len(vr)} reconciled"), warn=True)
+
 	locked = c.books_locked_till and getdate(c.books_locked_till) >= getdate(doc.from_date) - __import__("datetime").timedelta(days=1)
 	add("Period", "Previous period locked", bool(locked), f"Books locked till {c.books_locked_till}" if c.books_locked_till else "No period locked yet", warn=True)
 

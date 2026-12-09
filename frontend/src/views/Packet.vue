@@ -55,14 +55,24 @@
 						<span v-if="openErrors.length" class="pill red plain">{{ openErrors.length }} to fix</span>
 						<span v-else class="pill green plain">All clear</span>
 						<div class="grow"></div><span class="muted" style="font-size:12px">Rerun on every save</span></div>
-					<div class="chk" v-for="c in checks" :key="c.check_code + c.message" :class="c.overridden ? 'ov' : c.severity.toLowerCase()">
-						<Icon :name="c.severity === 'Error' ? 'alert' : c.severity === 'Warning' ? 'alert' : 'info'" />
+					<div class="chk" v-for="c in mustSee" :key="c.check_code + c.message" :class="c.overridden ? 'ov' : c.severity.toLowerCase()">
+						<Icon :name="c.severity === 'Error' ? 'alert' : 'info'" />
 						<div class="grow">
 							<div>{{ c.message }}</div>
 							<div v-if="c.overridden" class="muted" style="font-size:12px">Overridden by {{ userName(c.overridden_by) }}: {{ c.override_note }}</div>
 						</div>
 						<button v-if="c.severity === 'Error' && !c.overridden && P.can_override" class="btn sm" @click="override(c)">Override</button>
 					</div>
+					<div v-if="!mustSee.length" class="chk info"><Icon name="checkcircle" /><div class="grow">No errors. Ready to submit.</div></div>
+					<div v-if="lookAt.length" class="chk more" @click="showMore = !showMore">
+						<Icon :name="showMore ? 'left' : 'right'" style="transform:rotate(-90deg)" />
+						<div class="grow"><b>{{ lookAt.length }} thing{{ lookAt.length > 1 ? "s" : "" }} to look at</b> <span class="muted">· not blocking</span></div>
+					</div>
+					<template v-if="showMore">
+						<div class="chk" v-for="c in lookAt" :key="'w' + c.check_code + c.message" :class="c.severity.toLowerCase()">
+							<Icon :name="c.severity === 'Warning' ? 'alert' : 'info'" /><div class="grow">{{ c.message }}</div>
+						</div>
+					</template>
 				</div>
 
 				<!-- DOCUMENT -->
@@ -266,6 +276,9 @@ const isJV = computed(() => ["Payroll JV", "Journal"].includes(f.packet_type));
 const checks = computed(() => [...(d.value.checks || [])].sort((a, b) => sev(a) - sev(b)));
 const sev = (c) => (c.severity === "Error" && !c.overridden ? 0 : c.severity === "Warning" ? 1 : c.overridden ? 2 : 3);
 const openErrors = computed(() => checks.value.filter((c) => c.severity === "Error" && !c.overridden));
+const mustSee = computed(() => checks.value.filter((c) => c.severity === "Error"));
+const lookAt = computed(() => checks.value.filter((c) => c.severity !== "Error"));
+const showMore = ref(false);
 const attachment = computed(() => (f.attachment ? { url: f.attachment, name: f.attachment.split("/").pop() } : null));
 const isPdf = computed(() => /\.pdf$/i.test(f.attachment || ""));
 const isImg = computed(() => /\.(png|jpe?g|webp|gif)$/i.test(f.attachment || ""));
@@ -441,6 +454,8 @@ onUnmounted(() => window.removeEventListener("keydown", key));
 .banner.navy { background: var(--blue-tint); color: var(--blue-tint-foreground); }
 .checks .chk { display: flex; gap: 10px; align-items: center; padding: 9px 16px; border-top: 1px solid var(--line-2); }
 .checks .chk svg { width: 16px; height: 16px; flex: none; }
+.checks .chk.more { cursor: pointer; color: var(--muted-foreground); }
+.checks .chk.more:hover { background: var(--row-hover); }
 .chk.error { background: var(--destructive-tint); } .chk.error svg { color: var(--red); }
 .chk.warning svg { color: var(--amber); }
 .chk.info { color: var(--text-2); } .chk.info svg { color: var(--blue); }

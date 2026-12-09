@@ -9,6 +9,27 @@ A Frappe app that standardises KPO delivery across clients, whatever accounting 
 | **KPO Workbench** | Everyone in delivery: Junior Accountants, Project Owners, Vertical Heads, KPO Admin | `/kpo` on the site. Non admin users who open `/app` are sent here automatically |
 | Frappe desk (the framework) | System Manager only, for users, backups and settings | `/app` |
 
+## Who sees what
+
+| Role | Menu |
+|---|---|
+| Junior Accountant | My work (new documents, to do, needs fixing, with checker, done), Reconciliations, Payments |
+| Project Owner | My work, Review, Reconciliations, Payments, Exports, Month close, Clients, Export Templates |
+| Vertical Head | Overview, Review, Payments, Exports, Month close, Clients, Export Templates, Resources |
+| KPO Admin | Overview, Clients, Resources |
+
+Each person can click their name in the sidebar to see what their role does. Testers: Clients → Load demo data creates `ja1@`, `ja2@`, `po1@`, `vh@` and `admin@contetra.test` (password `Demo@12345`).
+
+## Payments (P2P back end)
+
+1. Upload the bill wise payables report from the ERP. The Payments screen shows ageing, overdue, MSME bills past their limit and advances to adjust.
+2. New payment batch: MSME bills past their limit first, then oldest due. Bills on hold are left out.
+3. Checks before review: supplier in master, bank details present, IFSC valid, bank details verified by a Project Owner (any change clears it), not over outstanding, bill not already in another batch, same amount paid recently, open advances, not in GSTR 2B, RTGS minimum, bank balance.
+4. Project Owner approves (not the preparer). The bank file is written from a Bank Payment export template; match its columns to the client's bank.
+5. Upload to the bank; the client approves in the bank portal. Record the result from the bank's status file or mark all paid. Paid bills become Payment entries for the ERP export; failed ones go back to open payables.
+
+Vendor statement reconciliation is built in the engine but not shown in the Workbench yet.
+
 ## KPO Workbench screens
 
 | Screen | For | What it does |

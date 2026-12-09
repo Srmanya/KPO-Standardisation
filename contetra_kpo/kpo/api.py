@@ -47,6 +47,7 @@ def boot():
 	role = (
 		"Vertical Head" if "Vertical Head" in roles else
 		"Project Owner" if "Project Owner" in roles else
+		"KPO Admin" if "KPO Admin" in roles else
 		"Junior Accountant" if "Junior Accountant" in roles else
 		"Admin" if "System Manager" in roles else "User"
 	)
@@ -64,8 +65,12 @@ def boot():
 		"is_lead": bool({"Vertical Head", "System Manager"}.intersection(roles)),
 		"is_admin": "System Manager" in roles,
 		"is_kpo_admin": bool({"KPO Admin", "System Manager"}.intersection(roles)),
+		"is_vh": bool({"Vertical Head", "System Manager"}.intersection(roles)),
+		"is_maker": bool({"Junior Accountant", "Project Owner", "System Manager"}.intersection(roles)),
+		"simple_status": role == "Junior Accountant",
+		"demo_loaded": bool(frappe.db.exists("KPO Client", "ACME")),
 		"clients": clients,
-		"packet_types": ["Purchase Invoice", "Sales Invoice", "Debit Note", "Credit Note", "Expense Claim", "Payroll JV", "Journal"],
+		"packet_types": ["Purchase Invoice", "Sales Invoice", "Debit Note", "Credit Note", "Expense Claim", "Payroll JV", "Journal", "Payment"],
 		"ai_enabled": cint(frappe.db.get_single_value("KPO AI Settings", "enabled")),
 		"csrf_token": frappe.sessions.get_csrf_token(),
 	}
@@ -90,6 +95,12 @@ def queue(view="todo", client=None, packet_type=None, search=None, limit=200):
 		filters.append(["packet_type", "=", packet_type])
 	if view == "todo":
 		filters.append(["status", "in", ["Draft", "Exceptions", "Checked"]])
+	elif view == "ready":
+		filters.append(["status", "in", ["Draft", "Checked"]])
+	elif view == "fix":
+		filters.append(["status", "in", ["Exceptions", "Returned"]])
+	elif view == "done":
+		filters.append(["status", "in", ["Approved", "Exported"]])
 	elif view == "returned":
 		filters.append(["status", "=", "Returned"])
 	elif view == "review":
@@ -133,6 +144,9 @@ def counts(client=None):
 
 	return {
 		"todo": c([["status", "in", ["Draft", "Exceptions", "Checked"]]]),
+		"ready": c([["status", "in", ["Draft", "Checked"]]]),
+		"fix": c([["status", "in", ["Exceptions", "Returned"]]]),
+		"inbox": len(frappe.get_list("KPO Inbox Item", filters=base + [["status", "in", ["New", "Processing", "Needs Keying", "Failed"]]], pluck="name", limit=0)),
 		"exceptions": c([["status", "=", "Exceptions"]]),
 		"returned": c([["status", "=", "Returned"]]),
 		"review": c([["status", "=", "Ready for Review"]]),
@@ -241,7 +255,7 @@ def save_packet(data):
 			if not row.get("ledger"):
 				row["coding_source"] = None
 			doc.append("items", row)
-	if "lines" in data and doc.packet_type in ("Payroll JV", "Journal"):
+	if "lines" in data and doc.packet_type in ("Payroll JV", "Journal", "Payment"):
 		doc.set("lines", [])
 		for ln in data["lines"] or []:
 			doc.append("lines", {k: ln.get(k) for k in LINE_FIELDS})
@@ -512,10 +526,13 @@ def bulk_upload(client, packet_type, file_url):
 # ------------------------------------------------------------------ onboarding
 
 @frappe.whitelist()
-def load_demo():
-	"""Admin / Vertical Head only: load the two fictional demo clients from the workbench."""
+def load_demo(reset=0):
+	"""Admin / Vertical Head only: load, or reload from scratch, the two fictional demo clients and tester logins."""
 	if not {"System Manager", "Vertical Head"}.intersection(frappe.get_roles()):
 		frappe.throw("Only an admin or the Vertical Head can load demo data.", frappe.PermissionError)
+	if int(reset):
+		frappe.enqueue("contetra_kpo.kpo.demo.create_demo", queue="long", timeout=900, job_id="kpo_demo_load", deduplicate=True, reset=1)
+		return {"queued": True}
 	if frappe.db.exists("KPO Client", "ACME"):
 		frappe.throw("Demo data is already loaded.")
 	# runs in a background worker so the demo's maker / checker switching never
@@ -951,3 +968,210 @@ def close_signoff(name, note=None):
 def client_dims(client):
 	frappe.get_doc("KPO Client", client).check_permission("read")
 	return _dims_for(client)
+
+
+# ------------------------------------------------------------------ payables
+
+def _client_read(client):
+	frappe.get_doc("KPO Client", client).check_permission("read")
+
+
+def _banks(client):
+	return frappe.get_all("KPO Ledger", filters={"client": client, "ledger_type": "Bank", "is_active": 1}, fields=["name", "ledger_name", "bank_account_no"], order_by="ledger_name")
+
+
+@frappe.whitelist()
+def ap_get(client, as_of=None):
+	from contetra_kpo.kpo import payments
+
+	_client_read(client)
+	data = payments.ageing(client, as_of)
+	data["file_as_of"] = frappe.db.get_value("KPO Client", client, "ap_as_of")
+	data["banks"] = _banks(client)
+	return data
+
+
+@frappe.whitelist()
+def ap_upload(client, file_url, as_of=None):
+	from contetra_kpo.kpo import payments
+
+	_client_read(client)
+	if not frappe.has_permission("KPO AP Item", "create"):
+		frappe.throw("Not permitted to load open payables.", frappe.PermissionError)
+	res = payments.load_open_items(client, file_url, as_of)
+	return res
+
+
+@frappe.whitelist()
+def ap_hold(name, on_hold, reason=None):
+	it = frappe.get_doc("KPO AP Item", name)
+	it.check_permission("write")
+	it.on_hold = int(on_hold)
+	it.hold_reason = reason if it.on_hold else None
+	it.save()
+	return it.as_dict()
+
+
+@frappe.whitelist()
+def supplier_bank(party, data=None, verify=0):
+	p = frappe.get_doc("KPO Party", party)
+	p.check_permission("read")
+	if data:
+		p.check_permission("write")
+		data = _load(data)
+		for k in ("beneficiary_name", "bank_account_no", "ifsc", "msme_registered", "msme_category", "udyam_no", "credit_days", "bank_proof"):
+			if k in data:
+				p.set(k, data[k])
+		p.save()
+	if int(verify or 0):
+		p.verify_bank()
+	return {k: p.get(k) for k in ("name", "party_name", "beneficiary_name", "bank_account_no", "ifsc", "bank_verified", "bank_verified_by", "bank_verified_on", "msme_registered", "msme_category", "udyam_no", "credit_days", "bank_proof")}
+
+
+def _batch_payload(b):
+	d = b.as_dict()
+	d["bank_ledger_name"] = frappe.db.get_value("KPO Ledger", b.bank_ledger, "ledger_name")
+	verified = {p.name: p.bank_verified for p in frappe.get_all("KPO Party", filters={"client": b.client}, fields=["name", "bank_verified"])}
+	for ln in d["lines"]:
+		ln["bank_verified"] = verified.get(ln.party)
+	roles = set(frappe.get_roles())
+	d["can_review"] = bool(roles & {"Project Owner", "Vertical Head", "System Manager"}) and (b.prepared_by != frappe.session.user or frappe.session.user == "Administrator")
+	d["templates"] = frappe.get_all("KPO Export Template", filters={"row_level": "Bank Payment"}, fields=["name", "client"], order_by="name")
+	d["banks"] = _banks(b.client)
+	return d
+
+
+@frappe.whitelist()
+def pay_list(client=None):
+	f = {"client": client} if client else {}
+	rows = frappe.get_list("KPO Payment Batch", filters=f, fields=["name", "client", "bank_ledger", "payment_date", "status", "total_amount", "line_count", "error_count", "warning_count", "prepared_by", "approved_by", "modified"], order_by="modified desc", limit=100)
+	for r in rows:
+		r["bank_ledger_name"] = frappe.db.get_value("KPO Ledger", r.bank_ledger, "ledger_name")
+	return rows
+
+
+@frappe.whitelist()
+def pay_new(client, bank_ledger, payment_date, due_by=None, bank_balance=None, include=None):
+	from contetra_kpo.kpo import payments
+
+	_client_read(client)
+	b = payments.propose(client, bank_ledger, payment_date, due_by, _load(include) if include else None, bank_balance)
+	return _batch_payload(b)
+
+
+@frappe.whitelist()
+def pay_get(name):
+	b = frappe.get_doc("KPO Payment Batch", name)
+	b.check_permission("read")
+	return _batch_payload(b)
+
+
+@frappe.whitelist()
+def pay_save(name, data):
+	b = frappe.get_doc("KPO Payment Batch", name)
+	b.check_permission("write")
+	data = _load(data)
+	for k in ("payment_date", "bank_balance", "bank_template", "bank_ledger", "debit_account_no"):
+		if k in data:
+			b.set(k, data[k])
+	if "lines" in data:
+		keep = {str(l.get("name")): l for l in data["lines"] if l.get("name")}
+		rows = []
+		for ln in b.lines:
+			u = keep.get(ln.name)
+			if not u:
+				continue
+			ln.pay_amount = flt(u.get("pay_amount"))
+			if u.get("payment_mode"):
+				ln.payment_mode = u["payment_mode"]
+			rows.append(ln)
+		b.set("lines", rows)
+	if data.get("add"):
+		from contetra_kpo.kpo import payments
+
+		have = {l.ap_item for l in b.lines}
+		flight = payments.in_flight(b.client, exclude=b.name)
+		for it in frappe.get_all("KPO AP Item", filters={"name": ["in", data["add"]], "client": b.client}, fields=["*"]):
+			if it.name in have:
+				continue
+			b.append("lines", {"party": it.party, "party_name": it.party_name, "ap_item": it.name, "bill_no": it.bill_no, "bill_date": it.bill_date,
+				"due_date": it.due_date, "outstanding": it.outstanding, "pay_amount": flt(it.outstanding) - flt(flight.get(it.name))})
+	if "overrides" in data and _is_checker():
+		for c in b.checks:
+			o = data["overrides"].get(c.name)
+			if o and c.severity == "Error":
+				c.overridden, c.override_note, c.overridden_by = 1, o, frappe.session.user
+	b.save()
+	return _batch_payload(b)
+
+
+@frappe.whitelist()
+def pay_action(name, action, reason=None, bank_reference=None, response_file=None, all_paid=0, paid_on=None):
+	b = frappe.get_doc("KPO Payment Batch", name)
+	b.check_permission("write")
+	if action == "submit":
+		b.submit_for_review()
+	elif action == "approve":
+		b.approve()
+	elif action == "return":
+		b.return_to_maker(reason)
+	elif action == "uploaded":
+		b.mark_uploaded(bank_reference)
+	elif action == "result":
+		b.record_result(response_file=response_file, all_paid=all_paid, paid_on=paid_on)
+	elif action == "cancel":
+		b.cancel_batch(reason)
+	else:
+		frappe.throw("Unknown action")
+	b.reload()
+	return _batch_payload(b)
+
+
+# ------------------------------------------------------------------ vendor reconciliation
+
+@frappe.whitelist()
+def vrec_list(client=None):
+	f = {"client": client} if client else {}
+	return frappe.get_list("KPO Vendor Reconciliation", filters=f, fields=["name", "client", "party", "party_name", "to_date", "status", "vendor_balance", "books_balance", "difference", "unexplained", "matched_count", "missing_in_books_count", "missing_in_vendor_count", "amount_diff_count", "modified"], order_by="modified desc", limit=200)
+
+
+@frappe.whitelist()
+def vrec_new(client, party, to_date, vendor_file, books_file, tolerance=1):
+	from contetra_kpo.kpo import vendor_reco
+
+	doc = frappe.get_doc({"doctype": "KPO Vendor Reconciliation", "client": client, "party": party, "to_date": to_date, "vendor_file": vendor_file, "books_file": books_file, "tolerance": tolerance})
+	vendor_reco.load(doc)
+	vendor_reco.match(doc)
+	doc.insert()
+	return doc.as_dict()
+
+
+@frappe.whitelist()
+def vrec_get(name):
+	doc = frappe.get_doc("KPO Vendor Reconciliation", name)
+	doc.check_permission("read")
+	return doc.as_dict()
+
+
+@frappe.whitelist()
+def vrec_rerun(name, vendor_file=None, books_file=None, tolerance=None):
+	from contetra_kpo.kpo import vendor_reco
+
+	doc = frappe.get_doc("KPO Vendor Reconciliation", name)
+	doc.check_permission("write")
+	if vendor_file:
+		doc.vendor_file = vendor_file
+	if books_file:
+		doc.books_file = books_file
+	if tolerance is not None:
+		doc.tolerance = tolerance
+	vendor_reco.load(doc)
+	vendor_reco.match(doc)
+	doc.save()
+	return doc.as_dict()
+
+
+@frappe.whitelist()
+def suppliers(client):
+	_client_read(client)
+	return frappe.get_all("KPO Party", filters={"client": client, "party_type": "Supplier"}, fields=["name", "party_name", "bank_verified", "msme_registered", "beneficiary_name", "bank_account_no", "ifsc"], order_by="party_name", limit=0)

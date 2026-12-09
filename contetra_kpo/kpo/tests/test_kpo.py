@@ -353,3 +353,76 @@ class TestOnboardingAndClose(FrappeTestCase):
 		self.assertEqual(a["pct"], 40)
 		as_user("ja1@contetra.test")
 		self.assertRaises(frappe.PermissionError, api.resources)
+
+
+class TestPayments(FrappeTestCase):
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def _batch(self):
+		from contetra_kpo.kpo import payments
+
+		bank = frappe.db.get_value("KPO Ledger", {"client": "ACME", "ledger_type": "Bank"})
+		frappe.db.sql("update `tabKPO Payment Batch` set status='Cancelled' where client='ACME' and status not in ('Paid','Cancelled')")
+		as_user("ja1@contetra.test")
+		return payments.propose("ACME", bank, frappe.utils.add_days(frappe.utils.nowdate(), 1), frappe.utils.add_days(frappe.utils.nowdate(), 3))
+
+	def test_bank_change_clears_verification(self):
+		p = frappe.get_doc("KPO Party", frappe.db.get_value("KPO Party", {"client": "ACME", "party_name": "Deccan Agro Traders"}))
+		self.assertTrue(p.bank_verified)
+		p.bank_account_no = "000900199999"
+		p.save()
+		self.assertFalse(p.bank_verified)
+		self.assertRaises(frappe.ValidationError, lambda: setattr(p, "ifsc", "BAD1") or p.save())
+		frappe.db.rollback()
+
+	def test_batch_checks_and_flow(self):
+		from contetra_kpo.kpo import api, payments
+
+		b = self._batch()
+		codes = {c.check_code for c in b.checks}
+		self.assertIn("PARTY", codes)  # supplier not in master
+		self.assertIn("ADVANCE_OPEN", codes)
+		msme_first = b.lines[0]
+		self.assertTrue(msme_first.msme)
+		self.assertTrue(all(l.payment_mode == ("RTGS" if l.pay_amount >= 200000 else "NEFT") for l in b.lines))
+		# a second batch cannot pay the same bills again
+		as_user("ja1@contetra.test")
+		b2 = payments.propose("ACME", b.bank_ledger, b.payment_date, b.due_by)
+		self.assertEqual(len(b2.lines), 0)
+		frappe.db.set_value("KPO Payment Batch", b2.name, "status", "Cancelled")
+		keep = [{"name": l.name, "pay_amount": l.pay_amount} for l in b.lines if l.party]
+		api.pay_save(b.name, {"lines": keep})
+		api.pay_action(b.name, "submit")
+		self.assertRaises(frappe.PermissionError, api.pay_action, b.name, "approve")  # maker cannot approve
+		as_user("po1@contetra.test")
+		d = api.pay_action(b.name, "approve")
+		self.assertEqual(d["status"], "Approved")
+		self.assertTrue(d["bank_file"])
+		as_user("ja1@contetra.test")
+		api.pay_action(b.name, "uploaded", bank_reference="T1")
+		d = api.pay_action(b.name, "result", all_paid=1)
+		self.assertEqual(d["status"], "Paid")
+		entries = [l["packet"] for l in d["lines"]]
+		self.assertTrue(all(entries))
+		pk = frappe.get_doc("KPO Packet", entries[0])
+		self.assertEqual(pk.packet_type, "Payment")
+		self.assertEqual(pk.status, "Approved")
+		self.assertAlmostEqual(pk.total_debit, pk.total_credit)
+		frappe.db.rollback()
+
+	def test_unverified_bank_blocks(self):
+		b = self._batch()
+		p = frappe.db.get_value("KPO Party", {"client": "ACME", "party_name": "Deccan Agro Traders"})
+		frappe.db.set_value("KPO Party", p, "bank_verified", 0)
+		b.save()
+		self.assertIn("BANK_UNVERIFIED", {c.check_code for c in b.checks})
+		frappe.db.rollback()
+
+	def test_vendor_reco(self):
+		v = frappe.get_last_doc("KPO Vendor Reconciliation")
+		res = {(l.side, l.doc_no): l.match_status for l in v.lines}
+		self.assertEqual(res[("Vendor", "DAT-2311")], "Missing in books")
+		self.assertEqual(res[("Books", "PAY-0102")], "Missing in vendor statement")
+		self.assertEqual(res[("Vendor", "NEFT 88213")], "Matched")
+		self.assertAlmostEqual(v.unexplained, 0)

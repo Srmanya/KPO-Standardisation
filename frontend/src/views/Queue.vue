@@ -1,5 +1,5 @@
 <template>
-	<TopBar title="My Queue">
+	<TopBar title="My work">
 		<div class="search"><Icon name="search" /><input class="input" v-model="search" placeholder="Search party, invoice no, entry" @input="debounced" /></div>
 		<button class="btn" @click="showBulk = true"><Icon name="upload" />Bulk upload</button>
 		<button class="btn primary" @click="showNew = true"><Icon name="plus" />New entry <kbd>N</kbd></button>
@@ -11,17 +11,17 @@
 			</div>
 		</div>
 
-		<div class="tabs">
-			<a v-for="t in tabs" :key="t.key" class="tab" :class="{ on: view === t.key }" @click="setView(t.key)">
-				{{ t.label }}<span class="n" v-if="t.count && store.counts[t.count] !== undefined">{{ store.counts[t.count] }}</span>
-			</a>
+		<template v-if="view === 'inbox'"><Inbox embedded /></template>
+		<template v-else>
+		<div class="row" style="margin-bottom:12px">
+			<span class="t2">{{ hint }}</span>
 			<div class="grow"></div>
-			<select class="select" style="width:180px;margin-bottom:6px" v-model="ptype" @change="load">
+			<label v-if="store.counts.overdue" class="check" style="color:var(--destructive)"><input type="checkbox" v-model="lateOnly" @change="load" />Past SLA only ({{ store.counts.overdue }})</label>
+			<select class="select" style="width:180px" v-model="ptype" @change="load">
 				<option value="">All modules</option>
 				<option v-for="t in store.boot.packet_types" :key="t">{{ t }}</option>
 			</select>
 		</div>
-
 		<div class="card" style="overflow:hidden">
 			<div v-if="loading" class="loading"><span class="spin"></span></div>
 			<div v-else-if="!rows.length" class="empty">
@@ -50,6 +50,8 @@
 				</tbody>
 			</table>
 		</div>
+
+		</template>
 
 		<div class="floatbar" v-if="sel.size">
 			<b>{{ sel.size }} selected</b><div class="grow"></div>
@@ -103,9 +105,10 @@ import StatusPill from "../components/StatusPill.vue";
 import Sla from "../components/Sla.vue";
 import Modal from "../components/Modal.vue";
 import FileDrop from "../components/FileDrop.vue";
+import Inbox from "./Inbox.vue";
 
 const router = useRouter(), route = useRoute();
-const view = ref(route.query.view || "todo"), ptype = ref(""), search = ref("");
+const view = ref(["inbox", "ready", "fix", "submitted", "done"].includes(route.query.view) ? route.query.view : "ready"), ptype = ref(""), search = ref("");
 const rows = ref([]), loading = ref(true), busy = ref(false);
 const sel = reactive(new Set());
 const showNew = ref(false), showBulk = ref(false), bulkResult = ref(null);
@@ -113,29 +116,27 @@ const nw = reactive({ client: store.client || store.boot.clients[0]?.name, type:
 const bk = reactive({ client: store.client || store.boot.clients[0]?.name, type: "Purchase Invoice", file: null, fileName: null });
 
 const statCards = [
-	{ key: "todo", label: "To do", count: "todo" },
-	{ key: "exceptions", label: "With errors", count: "exceptions", tone: "danger" },
-	{ key: "returned", label: "Returned to me", count: "returned", tone: "warn" },
-	{ key: "overdue", label: "Past SLA", count: "overdue", tone: "danger" },
-	{ key: "submitted", label: "Waiting for checker", count: "submitted" },
+	{ key: "inbox", label: "New documents", count: "inbox" },
+	{ key: "ready", label: "To do", count: "ready" },
+	{ key: "fix", label: "Needs fixing", count: "fix", tone: "danger" },
+	{ key: "submitted", label: "With checker", count: "submitted" },
+	{ key: "done", label: "Done", count: "approved", tone: "good" },
 ];
-const tabs = [
-	{ key: "todo", label: "To do", count: "todo" },
-	{ key: "returned", label: "Returned", count: "returned" },
-	{ key: "submitted", label: "Submitted by me", count: "submitted" },
-	{ key: "approved", label: "Approved", count: "approved" },
-	{ key: "exported", label: "Exported" },
-];
-const selectable = computed(() => ["todo", "returned", "exceptions"].includes(view.value));
+const HINTS = {
+	ready: "Complete each entry and submit it for review.",
+	fix: "Errors to fix, or returned by the checker with a reason.",
+	submitted: "Waiting for the checker. Nothing to do.",
+	done: "Approved by the checker. The Project Owner sends these to the ERP.",
+};
+const hint = computed(() => HINTS[view.value] || "");
+const lateOnly = ref(false);
+const selectable = computed(() => ["ready", "fix"].includes(view.value));
 const allSel = computed(() => rows.value.length && rows.value.every((r) => sel.has(r.name)));
 const emptyText = computed(() => ({
-	todo: { big: "Nothing to do", sub: "New documents will show up here. Press N to key one in." },
-	returned: { big: "Nothing returned", sub: "Entries the checker sends back appear here with the reason." },
-	submitted: { big: "Nothing waiting", sub: "Entries you submit for review appear here." },
-	approved: { big: "No approved entries", sub: "" },
-	exported: { big: "Nothing exported yet", sub: "" },
-	overdue: { big: "Nothing past SLA", sub: "Good." },
-	exceptions: { big: "No errors", sub: "Every open entry passes its checks." },
+	ready: { big: "Nothing to do", sub: "New documents become entries here. Press N to key one in." },
+	fix: { big: "Nothing to fix", sub: "Every open entry passes its checks." },
+	submitted: { big: "Nothing with the checker", sub: "Entries you submit for review appear here." },
+	done: { big: "Nothing approved yet", sub: "" },
 }[view.value] || { big: "Nothing here", sub: "" }));
 
 function entryModules(client) {
@@ -149,9 +150,9 @@ function setView(v) { view.value = v; sel.clear(); router.replace({ query: { vie
 async function load() {
 	loading.value = true;
 	try {
-		const v = view.value === "exceptions" ? "todo" : view.value;
-		let r = await call("queue", { view: v, client: store.client || null, packet_type: ptype.value || null, search: search.value || null });
-		if (view.value === "exceptions") r = r.filter((x) => x.status === "Exceptions");
+		if (view.value === "inbox") return;
+		let r = await call("queue", { view: lateOnly.value ? "overdue" : view.value, client: store.client || null, packet_type: ptype.value || null, search: search.value || null });
+		if (lateOnly.value) { const keep = { ready: ["Draft", "Checked"], fix: ["Exceptions", "Returned"], submitted: ["Ready for Review"], done: [] }[view.value] || []; r = r.filter((x) => keep.includes(x.status)); }
 		rows.value = r;
 	} catch (e) { toast(e.message, "err"); } finally { loading.value = false; }
 }

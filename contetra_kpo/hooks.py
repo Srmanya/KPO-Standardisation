@@ -37,6 +37,9 @@ _CLIENT_SCOPED = [
 	"KPO Inbox Item",
 	"KPO PO Line",
 	"KPO Month Close",
+	"KPO AP Item",
+	"KPO Payment Batch",
+	"KPO Vendor Reconciliation",
 ]
 
 permission_query_conditions = {dt: "contetra_kpo.kpo.permissions.query_conditions" for dt in _CLIENT_SCOPED}
