@@ -282,6 +282,9 @@ def pick_control_ledgers(client):
 
 # ---------------------------------------------------------------- modules
 
+NO_PAYMENT_RUN = {"Tally Prime", "Other"}
+
+
 def detect_modules(client):
 	"""Modules switch on from what the client's chart and data show. No toggles."""
 	c = frappe.get_doc("KPO Client", client)
@@ -310,8 +313,9 @@ def detect_modules(client):
 		add("GST Reconciliation", "GSTIN and input GST ledgers")
 	if c.tds_payable_ledger or re.search(r"\btds\b", names):
 		add("TDS", "TDS ledger")
-	if "Bank" in types and ("Trade payables" in heads_used or "Party" in types):
-		add("Payments", "Bank and creditor ledgers")
+	# only for ERPs without their own payment run; elsewhere the team pays from the ERP
+	if "Bank" in types and ("Trade payables" in heads_used or "Party" in types) and (c.erp_system or "") in NO_PAYMENT_RUN:
+		add("Payments", f"Bank and creditor ledgers; {c.erp_system} has no payment run")
 	if frappe.db.exists("KPO PO Line", {"client": client}):
 		add("PO and GRN Matching", "PO register loaded")
 	add("Journal", "Always on")

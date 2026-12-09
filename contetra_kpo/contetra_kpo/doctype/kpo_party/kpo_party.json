@@ -22,10 +22,12 @@
   "msme_category",
   "udyam_no",
   "credit_days",
+  "erp_status",
   "bank_sb",
   "beneficiary_name",
   "bank_account_no",
   "ifsc",
+  "bank_changed_on",
   "cb3",
   "bank_verified",
   "bank_verified_by",
@@ -135,24 +137,43 @@
    "description": "Agreed credit period. For micro and small suppliers payment is due within this, capped at 45 days (15 days when nothing is agreed)."
   },
   {
+   "fieldname": "erp_status",
+   "fieldtype": "Select",
+   "label": "In client ERP",
+   "options": "In ERP\nTo create in ERP",
+   "default": "In ERP",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Masters live in the client ERP. A party added here is marked To create in ERP until the next supplier list upload finds it."
+  },
+  {
    "fieldname": "bank_sb",
    "fieldtype": "Section Break",
-   "label": "Bank details for payments"
+   "label": "Bank details (from the ERP supplier list)"
   },
   {
    "fieldname": "beneficiary_name",
    "fieldtype": "Data",
-   "label": "Beneficiary Name"
+   "label": "Beneficiary Name",
+   "read_only": 1
   },
   {
    "fieldname": "bank_account_no",
    "fieldtype": "Data",
-   "label": "Bank Account No"
+   "label": "Bank Account No",
+   "read_only": 1
   },
   {
    "fieldname": "ifsc",
    "fieldtype": "Data",
-   "label": "IFSC"
+   "label": "IFSC",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bank_changed_on",
+   "fieldtype": "Datetime",
+   "label": "Bank details changed on",
+   "read_only": 1
   },
   {
    "fieldname": "cb3",

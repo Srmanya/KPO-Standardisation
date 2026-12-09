@@ -70,6 +70,10 @@ def run(doc, client, party, checks, tol):
 	meta = _ledger_meta([i.ledger for i in items] + [l.ledger for l in lines])
 	head_stmt = {h.name: h.statement for h in frappe.get_all("KPO Reporting Head", fields=["name", "statement"])}
 
+	# 0. masters live in the ERP: a party added here must be created there before the import
+	if party and party.get("erp_status") == "To create in ERP":
+		checks.warn("PARTY_NOT_IN_ERP", f"{party.get('party_name')} is new and not in {client.erp_system} yet. Create it there before importing this entry; the next supplier list upload clears this.")
+
 	# 1. every ledger belongs to this client and is active
 	for name, m in meta.items():
 		if m.client != doc.client:
@@ -138,6 +142,9 @@ def run(doc, client, party, checks, tol):
 		_three_way(doc, client, checks, tol)
 
 
+PO_MAX_DAYS = 7
+
+
 def _three_way(doc, client, checks, tol):
 	po_nos = {(it.po_no or doc.po_no or "").strip() for it in doc.get("items") or []}
 	po_nos.discard("")
@@ -145,6 +152,9 @@ def _three_way(doc, client, checks, tol):
 		if client.po_required and frappe.db.exists("KPO PO Line", {"client": doc.client}):
 			checks.error("PO_MISSING", "This client requires a PO for every purchase. Enter the PO number.")
 		return
+	as_of = frappe.db.get_value("KPO Client", doc.client, "po_as_of")
+	if as_of and frappe.utils.date_diff(frappe.utils.nowdate(), as_of) > PO_MAX_DAYS:
+		checks.warn("PO_STALE", f"PO and GRN register is as of {frappe.utils.formatdate(as_of)}. Goods received since then are not in the match; reload the register from the ERP.")
 	rate_tol = flt(client.po_rate_tolerance) / 100
 	qty_tol = flt(client.po_qty_tolerance) / 100
 	for po in po_nos:

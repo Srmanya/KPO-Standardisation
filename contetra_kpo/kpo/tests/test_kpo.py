@@ -426,3 +426,43 @@ class TestPayments(FrappeTestCase):
 		self.assertEqual(res[("Books", "PAY-0102")], "Missing in vendor statement")
 		self.assertEqual(res[("Vendor", "NEFT 88213")], "Matched")
 		self.assertAlmostEqual(v.unexplained, 0)
+
+
+class TestSnapshots(FrappeTestCase):
+	"""The ERP is the master: data copied from it is dated, refreshed by upload, and never trusted when stale."""
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def test_stale_payables_block_batch(self):
+		from contetra_kpo.kpo import payments
+
+		frappe.db.set_value("KPO Client", "ACME", "ap_as_of", frappe.utils.add_days(frappe.utils.nowdate(), -5))
+		b = frappe.get_last_doc("KPO Payment Batch", filters={"client": "ACME"})
+		payments.run_checks(b)
+		self.assertIn("STALE_PAYABLES", {c.check_code for c in b.checks if c.severity == "Error"})
+
+	def test_supplier_list_refresh_from_erp(self):
+		from contetra_kpo.kpo import api
+		from contetra_kpo.kpo.files import save_file
+
+		new = api.quick_party("ACME", "Supplier", "Brand New Supplier")
+		self.assertEqual(frappe.db.get_value("KPO Party", new["name"], "erp_status"), "To create in ERP")
+		csv_ = "Name,Group,Bank Account No,IFSC,MSME\nDeccan Agro Traders,Sundry Creditors,000900188888,DEMO0000102,\nBrand New Supplier,Sundry Creditors,000900177777,DEMO0000109,Micro\n"
+		url = save_file("KPO Client", "ACME", "suppliers.csv", csv_.encode())
+		r = api.parties_import("ACME", url)
+		self.assertEqual(r["bank_changed"], 1)
+		deccan = frappe.get_doc("KPO Party", frappe.db.get_value("KPO Party", {"client": "ACME", "party_name": "Deccan Agro Traders"}))
+		self.assertFalse(deccan.bank_verified)
+		self.assertTrue(deccan.bank_changed_on)
+		bn = frappe.get_doc("KPO Party", new["name"])
+		self.assertEqual(bn.erp_status, "In ERP")
+		self.assertEqual(bn.msme_category, "Micro")
+		self.assertEqual(frappe.db.get_value("KPO Client", "ACME", "parties_as_of"), frappe.utils.getdate(frappe.utils.nowdate()))
+
+	def test_payments_only_without_erp_payment_run(self):
+		from contetra_kpo.kpo.coa import client_modules
+
+		self.assertIn("Payments", client_modules("ACME"))  # Tally
+		self.assertNotIn("Payments", client_modules("BLUE"))  # Zoho Books

@@ -67,7 +67,7 @@ const R = computed(() => store.boot && ROLES[store.boot.role]);
 const can = computed(() => {
 	const b = store.boot || {};
 	return {
-		work: b.is_maker, review: b.is_checker, pay: b.is_maker || b.is_vh,
+		work: b.is_maker, review: b.is_checker, pay: (b.is_maker || b.is_vh) && (b.clients || []).some((c) => (c.modules || []).includes("Payments")),
 		overview: b.is_vh || b.is_kpo_admin, resources: b.is_kpo_admin || b.is_vh,
 		manage: b.is_checker || b.is_kpo_admin || b.is_vh,
 	};

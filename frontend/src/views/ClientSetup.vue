@@ -111,7 +111,7 @@
 			<!-- PARTIES -->
 			<template v-if="step === 'parties'">
 				<h2>Suppliers and customers</h2>
-				<p class="t2">{{ S.parties }} parties saved. Upload the party list from {{ c.erp_system }} (name, type or group, GSTIN, PAN, code). New parties from invoices are also created as entries arrive.</p>
+				<p class="t2">{{ S.parties }} parties<span v-if="S.client.parties_as_of">, as of {{ date(S.client.parties_as_of) }}</span>. {{ c.erp_system }} is the master. Upload its supplier and customer list (name, type or group, GSTIN, PAN, code, bank account, IFSC, MSME, credit days) and upload it again whenever it changes: existing parties are refreshed, and a bank detail change clears its verification. A party added from an invoice here is marked To create in ERP until the next upload finds it.</p>
 				<div class="grid g2" v-if="S.can_edit">
 					<FileDrop title="Drop the party list" accept=".xlsx,.csv" @uploaded="importParties" />
 					<div v-if="partyLog" class="card"><div class="card-b"><b>{{ partyLog.created }} created, {{ partyLog.skipped }} skipped</b>
@@ -123,7 +123,7 @@
 			<!-- PO GRN -->
 			<template v-if="step === 'po'">
 				<h2>Purchase order and GRN matching</h2>
-				<p class="t2">Load the open PO register and the GRN register from {{ c.erp_system }}. Purchase invoices are then matched on supplier, received quantity and PO rate. Reload weekly or before month end. {{ S.po_lines }} PO lines loaded.</p>
+				<p class="t2">Load the open PO register and the GRN register from {{ c.erp_system }}. Purchase invoices are then matched on supplier, received quantity and PO rate. Reload weekly or before month end. {{ S.po_lines }} PO lines loaded<span v-if="S.client.po_as_of">, as of {{ date(S.client.po_as_of) }}</span>. Entries warn when the register is more than 7 days old.</p>
 				<div class="grid g2">
 					<div class="field"><label>PO register</label><FileDrop title="Drop the PO register" accept=".xlsx,.csv" :current="po.name" @uploaded="(f) => { po.url = f.file_url; po.name = f.file_name; }" /></div>
 					<div class="field"><label>GRN register</label><FileDrop title="Drop the GRN register" accept=".xlsx,.csv" :current="grn.name" @uploaded="(f) => { grn.url = f.file_url; grn.name = f.file_name; }" /></div>
@@ -154,7 +154,7 @@ import { ref, reactive, computed, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { call } from "../api";
 import { store, toast } from "../store";
-import { money } from "../format";
+import { money, date } from "../format";
 import Icon from "../components/Icon.vue";
 import FileDrop from "../components/FileDrop.vue";
 const ERPS = ["ERPNext", "Tally Prime", "Zoho Books", "Business Central", "SAP", "NetSuite", "Other"];

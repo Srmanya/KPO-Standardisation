@@ -144,7 +144,7 @@ def _parties(client):
 		for p in frappe.get_all(
 			"KPO Party",
 			filters={"client": client},
-			fields=["name", "party_name", "party_code", "msme_registered", "msme_category", "credit_days", "beneficiary_name", "bank_account_no", "ifsc", "bank_verified", "party_ledger"],
+			fields=["name", "party_name", "party_code", "msme_registered", "msme_category", "credit_days", "beneficiary_name", "bank_account_no", "ifsc", "bank_verified", "bank_changed_on", "erp_status", "party_ledger"],
 		)
 	}
 
@@ -272,6 +272,12 @@ def run_checks(b):
 	items = {i.name: i for i in frappe.get_all("KPO AP Item", filters={"client": b.client}, fields=["*"])}
 	if not b.lines:
 		checks.error("REQUIRED", "No bills in this batch.")
+	c = frappe.db.get_value("KPO Client", b.client, ["ap_as_of", "snapshot_max_days", "erp_system"], as_dict=True)
+	max_days = cint(c.snapshot_max_days) or 2
+	if not c.ap_as_of:
+		checks.error("STALE_PAYABLES", f"Open payables have not been loaded from {c.erp_system}. Upload the bill wise payables report first.")
+	elif date_diff(nowdate(), c.ap_as_of) > max_days:
+		checks.error("STALE_PAYABLES", f"Open payables are as of {frappe.utils.formatdate(c.ap_as_of)}, more than {max_days} days old. Bills may have been paid in {c.erp_system} since. Upload a fresh payables report.")
 	led = frappe.db.get_value("KPO Ledger", b.bank_ledger, ["ledger_type", "client"], as_dict=True) or {}
 	if led.get("client") != b.client:
 		checks.error("BANK_LEDGER", "Bank ledger does not belong to this client.")
@@ -298,12 +304,15 @@ def run_checks(b):
 		if not p:
 			checks.error("PARTY", f"{tag}: supplier is not in the master. Add the supplier with bank details first.")
 			continue
+		if p.erp_status == "To create in ERP":
+			checks.error("PARTY_NOT_IN_ERP", f"{tag}: supplier was added in the Workbench and is not in {c.erp_system} yet. Create it there and reload the supplier list.")
 		if not (p.bank_account_no and p.ifsc and p.beneficiary_name):
-			checks.error("BANK_DETAILS", f"{tag}: bank details missing in the supplier master.")
+			checks.error("BANK_DETAILS", f"{tag}: bank details missing in the {c.erp_system} supplier master. Add them there and reload the supplier list.")
 		elif not IFSC_RE.match(p.ifsc or ""):
-			checks.error("IFSC", f"{tag}: IFSC {p.ifsc} is not valid.")
+			checks.error("IFSC", f"{tag}: IFSC {p.ifsc} is not valid. Correct it in {c.erp_system}.")
 		elif not p.bank_verified:
-			checks.error("BANK_UNVERIFIED", f"{tag}: bank details not verified, or changed since they were verified. A Project Owner must verify them against a cancelled cheque or bank letter.")
+			why = f"changed in {c.erp_system} on {frappe.utils.format_datetime(p.bank_changed_on, 'dd MMM yyyy')}" if p.bank_changed_on else "not verified yet"
+			checks.error("BANK_UNVERIFIED", f"{tag}: bank details {why}. A Project Owner must verify them against a cancelled cheque or bank letter.")
 		if flt(ln.pay_amount) <= 0:
 			checks.error("AMOUNT", f"{tag}: payment amount must be more than zero.")
 		it = items.get(ln.ap_item)

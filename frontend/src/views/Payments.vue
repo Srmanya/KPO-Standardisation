@@ -3,8 +3,8 @@
 	<template v-if="!route.params.name">
 		<div class="top">
 			<h1>Payments</h1><div class="grow"></div>
-			<select class="select clientpick" v-model="client" @change="loadAll"><option v-for="c in store.boot.clients" :key="c.name" :value="c.name">{{ c.client_name }}</option></select>
-			<button class="btn primary" :disabled="!A || !A.items.length" @click="openNew"><Icon name="plus" />New payment batch</button>
+			<select class="select clientpick" v-model="client" @change="loadAll"><option v-for="c in payClients" :key="c.name" :value="c.name">{{ c.client_name }}</option></select>
+			<button class="btn primary" :disabled="!A || !A.items.length || A.stale" :title="A && A.stale ? 'Load fresh open payables first' : ''" @click="openNew"><Icon name="plus" />New payment batch</button>
 		</div>
 		<div class="content">
 			<div v-if="!A" class="loading"><span class="spin"></span></div>
@@ -19,6 +19,8 @@
 					<FileDrop :title="A.file_as_of ? 'Open payables as of ' + date(A.file_as_of) : 'Upload open payables'" :hint="A.file_as_of ? 'Drop a newer bill wise payables report to replace' : 'Bill wise payables report from ' + erp + ' (xlsx or csv)'" accept=".xlsx,.csv" @uploaded="apUpload" />
 				</div>
 
+				<div v-if="A.stale" class="alert warn mt"><Icon name="alert" /><div><b>{{ A.file_as_of ? 'Open payables are as of ' + date(A.file_as_of) + '.' : 'No open payables loaded yet.' }}</b>
+					{{ A.erp_system }} is the master for what is still unpaid. Upload the bill wise payables report from {{ A.erp_system }} (valid for {{ A.max_days }} days) before starting a batch.</div></div>
 				<div v-if="A.msme_breaches.length" class="alert danger mt"><Icon name="alert" /><div><b>{{ A.msme_breaches.length }} MSME bill(s) past the payment limit.</b>
 					{{ A.msme_breaches.map((r) => r.party_name + ' ' + r.bill_no).join(', ') }}. Interest is payable under the MSMED Act and the amount is disallowed for tax if unpaid at year end. New batches put these first.</div></div>
 				<div v-if="A.unknown_parties.length" class="alert warn mt"><Icon name="info" /><div><b>Not in the supplier master:</b> {{ A.unknown_parties.join(', ') }}. Add them before paying.</div></div>
@@ -46,7 +48,7 @@
 							<td v-for="k in A.buckets" :key="k" class="num" :class="{ t2: !p[k] }">{{ p[k] ? money0(p[k]) : '·' }}</td>
 							<td class="num b">{{ money0(p.total) }}</td>
 							<td><template v-if="p.party"><span v-if="verified[p.party]" class="pill green plain">Verified</span>
-								<button v-else class="btn sm" @click="editBank(p.party)">Add or verify</button></template>
+								<button v-else class="btn sm" @click="editBank(p.party)">{{ store.boot.is_checker ? 'Verify' : 'View' }}</button></template>
 								<span v-else class="pill red plain">Not in master</span></td></tr></tbody>
 					</table></div>
 				</div>
@@ -106,7 +108,7 @@
 								<td class="num">{{ money0(l.outstanding) }}</td>
 								<td class="num"><input v-if="editable" class="input num" style="width:120px;height:32px" type="number" v-model.number="l.pay_amount" /><b v-else>{{ money0(l.pay_amount) }}</b></td>
 								<td><select v-if="editable" class="select" style="width:90px;height:32px" v-model="l.payment_mode"><option>NEFT</option><option>RTGS</option><option>IMPS</option><option>IFT</option></select><span v-else class="t2">{{ l.payment_mode }}</span></td>
-								<td><span v-if="l.bank_verified" class="pill green plain">Verified</span><button v-else-if="l.party" class="btn sm" @click="editBank(l.party)">Fix</button></td>
+								<td><span v-if="l.bank_verified" class="pill green plain">Verified</span><button v-else-if="l.party" class="btn sm" @click="editBank(l.party)">{{ store.boot.is_checker ? 'Verify' : 'View' }}</button></td>
 								<td><StatusPill v-if="l.line_status !== 'Proposed'" :status="l.line_status" kind="batch" />
 									<div v-if="l.utr" class="cellsub mono">{{ l.utr }}</div>
 									<router-link v-if="l.packet" :to="'/packet/' + l.packet" class="cellsub">Entry {{ l.packet }}</router-link>
@@ -165,25 +167,21 @@
 	</Modal>
 
 	<Modal v-if="bank" :title="'Bank details · ' + bank.party_name" @close="bank = null">
-		<div class="grid">
-			<div class="field"><label>Beneficiary name (as per bank)</label><input class="input" v-model="bank.beneficiary_name" /></div>
-			<div class="grid g2">
-				<div class="field"><label>Account number</label><input class="input mono" v-model="bank.bank_account_no" /></div>
-				<div class="field"><label>IFSC</label><input class="input mono" v-model="bank.ifsc" /></div>
-			</div>
-			<div class="grid g2">
-				<label class="check"><input type="checkbox" v-model="bank.msme_registered" />MSME registered</label>
-				<div class="field" v-if="bank.msme_registered"><label>Category</label><select class="select" v-model="bank.msme_category"><option></option><option>Micro</option><option>Small</option><option>Medium</option></select></div>
-			</div>
-			<div class="field"><label>Agreed credit days</label><input type="number" class="input" v-model.number="bank.credit_days" /></div>
-			<div class="alert" :class="bank.bank_verified ? 'ok' : 'warn'"><Icon :name="bank.bank_verified ? 'checkcircle' : 'alert'" />
-				<div v-if="bank.bank_verified"><b>Verified</b> by {{ userName(bank.bank_verified_by) }}. Changing any bank detail clears this.</div>
-				<div v-else><b>Not verified.</b> A Project Owner, other than the person who entered the details, checks them against a cancelled cheque or bank letter.</div></div>
-		</div>
+		<div class="alert info" style="margin-bottom:14px"><Icon name="info" /><div>From the {{ bank.erp_system }} supplier list<span v-if="bank.parties_as_of"> as of {{ date(bank.parties_as_of) }}</span>. To change them, change them in {{ bank.erp_system }} and reload the supplier list in client setup.</div></div>
+		<table class="tbl dense"><tbody>
+			<tr><td class="t2">Beneficiary</td><td><b>{{ bank.beneficiary_name || "Missing" }}</b></td></tr>
+			<tr><td class="t2">Account number</td><td class="mono">{{ bank.bank_account_no || "Missing" }}</td></tr>
+			<tr><td class="t2">IFSC</td><td class="mono">{{ bank.ifsc || "Missing" }}</td></tr>
+			<tr><td class="t2">MSME</td><td>{{ bank.msme_registered ? (bank.msme_category || "Registered") : "No" }}<span v-if="bank.udyam_no" class="t2"> · {{ bank.udyam_no }}</span></td></tr>
+			<tr><td class="t2">Credit days</td><td>{{ bank.credit_days || "Not set" }}</td></tr>
+			<tr v-if="bank.erp_status !== 'In ERP'"><td class="t2">In {{ bank.erp_system }}</td><td><span class="pill amber plain">To create in ERP</span></td></tr>
+		</tbody></table>
+		<div class="alert mt" :class="bank.bank_verified ? 'ok' : 'warn'"><Icon :name="bank.bank_verified ? 'checkcircle' : 'alert'" />
+			<div v-if="bank.bank_verified"><b>Verified</b> by {{ userName(bank.bank_verified_by) }} on {{ date(bank.bank_verified_on) }}. A change in the ERP clears this.</div>
+			<div v-else><b>{{ bank.bank_changed_on ? 'Changed in ' + bank.erp_system + ' on ' + date(bank.bank_changed_on) + '.' : 'Not verified.' }}</b> A Project Owner checks these details against a cancelled cheque or bank letter before any payment.</div></div>
 		<template #footer>
 			<button class="btn" @click="bank = null">Close</button>
-			<button class="btn" @click="saveBank(0)" :disabled="busy">Save</button>
-			<button v-if="store.boot.is_checker && !bank.bank_verified" class="btn primary" @click="saveBank(1)" :disabled="busy"><Icon name="check" />Save and verify</button>
+			<button v-if="store.boot.is_checker && !bank.bank_verified && bank.bank_account_no && bank.ifsc" class="btn primary" @click="verifyBank" :disabled="busy"><Icon name="check" />Mark verified</button>
 		</template>
 	</Modal>
 
@@ -213,7 +211,8 @@ import FileDrop from "../components/FileDrop.vue";
 import StatusPill from "../components/StatusPill.vue";
 
 const route = useRoute(), router = useRouter();
-const client = ref(store.client || store.boot.clients[0]?.name);
+const payClients = computed(() => store.boot.clients.filter((c) => (c.modules || []).includes("Payments")));
+const client = ref((payClients.value.find((c) => c.name === store.client) || payClients.value[0])?.name);
 const A = ref(null), batches = ref([]), B = ref(null), lines = ref([]), suppliers = ref([]);
 const nw = ref(null), bank = ref(null), ask = ref(null), adding = ref(false), picked = ref([]), busy = ref(false), more = ref(false);
 const STEPS = ["Prepared", "Reviewed", "Uploaded to bank", "Paid"];
@@ -271,18 +270,16 @@ async function confirmAsk() {
 	else await act("result", { response_file: a.file, all_paid: a.all ? 1 : 0, paid_on: a.paid_on });
 }
 async function editBank(party) { try { bank.value = await call("supplier_bank", { party }); } catch (e) { toast(e.message, "err"); } }
-async function saveBank(verify) {
+async function verifyBank() {
 	busy.value = true;
 	try {
-		const { name, party_name, bank_verified, bank_verified_by, bank_verified_on, ...data } = bank.value;
-		bank.value = await call("supplier_bank", { party: name, data, verify });
-		toast(verify ? "Saved and verified" : "Saved");
-		if (verify) bank.value = null;
+		await call("supplier_bank", { party: bank.value.name, verify: 1 });
+		toast("Bank details verified"); bank.value = null;
 		if (B.value) { if (editable.value) await save(); else await loadOne(B.value.name); } else loadAll();
 	} catch (e) { toast(e.message, "err", 8000); } finally { busy.value = false; }
 }
 watch(() => route.params.name, (n) => (n ? loadOne(n) : loadAll()));
-watch(() => store.client, (c) => { if (c && !route.params.name) { client.value = c; loadAll(); } });
+watch(() => store.client, (c) => { if (c && !route.params.name && payClients.value.some((x) => x.name === c)) { client.value = c; loadAll(); } });
 onMounted(() => (route.params.name ? loadOne(route.params.name) : loadAll()));
 </script>
 

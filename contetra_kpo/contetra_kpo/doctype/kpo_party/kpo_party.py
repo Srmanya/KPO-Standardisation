@@ -47,6 +47,7 @@ class KPOParty(Document):
 		if changed and not self.flags.verifying_bank:
 			# any change to where money goes needs a fresh check by a Project Owner
 			self.bank_verified, self.bank_verified_by, self.bank_verified_on = 0, None, None
+			self.bank_changed_on = frappe.utils.now_datetime()
 
 	@frappe.whitelist()
 	def verify_bank(self):
@@ -55,8 +56,6 @@ class KPOParty(Document):
 			frappe.throw("Only a Project Owner can verify bank details.")
 		if not (self.bank_account_no and self.ifsc and self.beneficiary_name):
 			frappe.throw("Enter beneficiary name, account number and IFSC first.")
-		if frappe.session.user != "Administrator" and before_bank_editor(self) == frappe.session.user:
-			frappe.throw("Bank details must be verified by someone other than the person who entered them.")
 		self.flags.verifying_bank = True
 		self.bank_verified, self.bank_verified_by, self.bank_verified_on = 1, frappe.session.user, frappe.utils.now_datetime()
 		self.save()

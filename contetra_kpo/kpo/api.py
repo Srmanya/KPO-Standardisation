@@ -6,7 +6,7 @@ in permissions.py, so the workbench can never show more than the desk would.
 import json
 
 import frappe
-from frappe.utils import cint, flt, now_datetime
+from frappe.utils import cint, flt, now_datetime, nowdate
 
 from contetra_kpo.kpo.permissions import allowed_clients, is_unrestricted
 
@@ -360,6 +360,7 @@ def quick_party(client, party_type, party_name, gstin=None, default_ledger=None)
 		{
 			"doctype": "KPO Party", "client": client, "party_type": party_type, "party_name": party_name,
 			"gstin": gstin or None, "party_ledger": party_ledger, "default_ledger": default_ledger or None,
+			"erp_status": "To create in ERP",
 		}
 	).insert()
 	return {"name": doc.name, "party_name": doc.party_name, "gstin": doc.gstin, "state_code": doc.state_code}
@@ -662,7 +663,7 @@ def setup_get(client):
 	return {
 		"client": {k: c.get(k) for k in ("name", "client_name", "client_code", "erp_system", "gstin", "state_code", "pan", "status", "setup_status",
 			"project_owner", "vertical_head", "books_locked_till", "email_alias", "amount_tolerance", "learn_after", "po_required", "po_rate_tolerance", "po_qty_tolerance",
-			"sla_purchase_days", "sla_sales_days", "sla_expense_days", "sla_payroll_days", "sla_bank_days", "sla_gst_days")},
+			"sla_purchase_days", "sla_sales_days", "sla_expense_days", "sla_payroll_days", "sla_bank_days", "sla_gst_days", "parties_as_of", "po_as_of", "ap_as_of", "snapshot_max_days")},
 		"ledgers": led,
 		"unmapped": sum(1 for l in led if not l.reporting_head),
 		"controls": controls,
@@ -760,12 +761,28 @@ PARTY_SYNONYMS = {
 	"gstin": ["GSTIN", "GSTIN/UIN", "GST No", "GST Number"],
 	"pan": ["PAN", "PAN No", "Income Tax Number"],
 	"code": ["Code", "Party Code", "Vendor Code", "Customer Code"],
+	"beneficiary": ["Beneficiary Name", "Account Holder Name", "Bank Account Name", "Payee Name"],
+	"account": ["Bank Account No", "Account No", "Account Number", "Bank Account Number", "A/c No"],
+	"ifsc": ["IFSC", "IFSC Code", "IFS Code"],
+	"msme": ["MSME", "MSME Registered", "MSME Type", "MSME Category", "Type of Enterprise", "Enterprise Type"],
+	"udyam": ["Udyam No", "Udyam Registration No", "MSME No", "MSME Registration No", "Udyam Number"],
+	"credit_days": ["Credit Days", "Credit Period", "Default Credit Period", "Payment Terms Days"],
 }
+
+
+def _msme(v):
+	t = str(v or "").strip().lower()
+	for cat in ("Micro", "Small", "Medium"):
+		if cat.lower() in t:
+			return 1, cat
+	return (1, None) if t in ("yes", "y", "true", "1", "registered") else (0, None)
 
 
 @frappe.whitelist()
 def parties_import(client, file_url):
-	"""Supplier / customer master from the ERP export. Type from a Type column or the Sundry Creditors / Debtors group."""
+	"""Supplier / customer list from the ERP. The ERP is the master: new names are added, existing ones are
+	refreshed (GSTIN, PAN, code, bank details, MSME, credit days). A party added in the Workbench that now
+	appears in the list becomes In ERP. Bank detail changes clear the verification."""
 	_assert_lead(client)
 	from contetra_kpo.kpo import gst as g
 	from contetra_kpo.kpo.files import records, rows_from_attachment
@@ -773,29 +790,57 @@ def parties_import(client, file_url):
 	recs = records(rows_from_attachment(file_url), PARTY_SYNONYMS, ["name"])
 	creditors = frappe.db.get_value("KPO Ledger", {"client": client, "reporting_head": "Trade payables"})
 	debtors = frappe.db.get_value("KPO Ledger", {"client": client, "reporting_head": "Trade receivables"})
-	made = skipped = 0
+	made = updated = skipped = bank_changed = 0
 	log = []
 	for r in recs:
 		name = str(r.get("name") or "").strip()
 		t = str(r.get("type") or "").lower()
 		ptype = "Customer" if ("debtor" in t or "customer" in t) else "Employee" if "employee" in t else "Supplier"
-		if not name or frappe.db.exists("KPO Party", {"client": client, "party_name": name, "party_type": ptype}):
+		if not name:
 			skipped += 1
 			continue
 		gstin = g.normalise_gstin(r.get("gstin"))
+		values = {
+			"party_code": str(r.get("code") or "").strip() or None,
+			"gstin": gstin if g.is_valid_gstin(gstin) else None,
+			"pan": str(r.get("pan") or "").strip().upper() or None,
+			"erp_status": "In ERP",
+		}
+		if r.get("account") or r.get("ifsc"):
+			values.update(beneficiary_name=str(r.get("beneficiary") or name).strip(), bank_account_no=str(r.get("account") or "").strip() or None,
+				ifsc=str(r.get("ifsc") or "").strip().upper() or None)
+		if r.get("msme") not in (None, ""):
+			values["msme_registered"], values["msme_category"] = _msme(r.get("msme"))
+		if r.get("udyam"):
+			values["udyam_no"] = str(r.get("udyam")).strip()
+		if r.get("credit_days") not in (None, ""):
+			values["credit_days"] = frappe.utils.cint(frappe.utils.flt(r.get("credit_days")))
+		existing = frappe.db.get_value("KPO Party", {"client": client, "party_name": name, "party_type": ptype})
 		try:
-			frappe.get_doc({"doctype": "KPO Party", "client": client, "party_type": ptype, "party_name": name,
-				"party_code": str(r.get("code") or "") or None, "gstin": gstin if g.is_valid_gstin(gstin) else None,
-				"pan": str(r.get("pan") or "").strip().upper() or None,
-				"party_ledger": debtors if ptype == "Customer" else creditors if ptype == "Supplier" else None}).insert()
-			made += 1
+			if existing:
+				doc = frappe.get_doc("KPO Party", existing)
+				was_verified = doc.bank_verified
+				doc.update({k: v for k, v in values.items() if v is not None or k in ("gstin",)})
+				doc.save()
+				updated += 1
+				if was_verified and not doc.bank_verified:
+					bank_changed += 1
+					log.append(f"{name}: bank details changed in the ERP, verification cleared")
+			else:
+				frappe.get_doc({"doctype": "KPO Party", "client": client, "party_type": ptype, "party_name": name,
+					"party_ledger": debtors if ptype == "Customer" else creditors if ptype == "Supplier" else None, **values}).insert()
+				made += 1
 			if gstin and not g.is_valid_gstin(gstin):
 				log.append(f"{name}: GSTIN {gstin} invalid, left blank")
 		except Exception as e:
 			frappe.clear_last_message()
 			skipped += 1
 			log.append(f"{name}: {frappe.utils.strip_html(str(e))[:120]}")
-	return {"created": made, "skipped": skipped, "log": log[:50], "setup": setup_get(client)}
+	frappe.db.set_value("KPO Client", client, "parties_as_of", nowdate())
+	pending = frappe.get_all("KPO Party", filters={"client": client, "erp_status": "To create in ERP"}, pluck="party_name")
+	if pending:
+		log.append(f"Still to create in the ERP: {', '.join(pending[:10])}")
+	return {"created": made, "updated": updated, "bank_changed": bank_changed, "skipped": skipped, "log": log[:50], "setup": setup_get(client)}
 
 
 PO_SYNONYMS = {
@@ -839,6 +884,8 @@ def po_upload(client, po_file=None, grn_file=None):
 				"qty": flt(r.get("qty")), "rate": to_amount(r.get("rate")), "amount": to_amount(r.get("amount")) or flt(r.get("qty")) * to_amount(r.get("rate")),
 				"invoiced_qty": flt(invoiced.get(key))}).insert()
 			made += 1
+	if po_file or grn_file:
+		frappe.db.set_value("KPO Client", client, "po_as_of", nowdate())
 	received = 0
 	if grn_file:
 		frappe.db.sql("update `tabKPO PO Line` set received_qty = 0 where client=%s", client)
@@ -986,7 +1033,12 @@ def ap_get(client, as_of=None):
 
 	_client_read(client)
 	data = payments.ageing(client, as_of)
-	data["file_as_of"] = frappe.db.get_value("KPO Client", client, "ap_as_of")
+	c = frappe.db.get_value("KPO Client", client, ["ap_as_of", "snapshot_max_days", "parties_as_of", "erp_system"], as_dict=True)
+	data["file_as_of"] = c.ap_as_of
+	data["max_days"] = cint(c.snapshot_max_days) or 2
+	data["stale"] = not c.ap_as_of or frappe.utils.date_diff(nowdate(), c.ap_as_of) > data["max_days"]
+	data["parties_as_of"] = c.parties_as_of
+	data["erp_system"] = c.erp_system
 	data["banks"] = _banks(client)
 	return data
 
@@ -1013,19 +1065,17 @@ def ap_hold(name, on_hold, reason=None):
 
 
 @frappe.whitelist()
-def supplier_bank(party, data=None, verify=0):
+def supplier_bank(party, verify=0):
+	"""Bank details come from the ERP supplier list and are read only here. A Project Owner records the verification."""
 	p = frappe.get_doc("KPO Party", party)
 	p.check_permission("read")
-	if data:
-		p.check_permission("write")
-		data = _load(data)
-		for k in ("beneficiary_name", "bank_account_no", "ifsc", "msme_registered", "msme_category", "udyam_no", "credit_days", "bank_proof"):
-			if k in data:
-				p.set(k, data[k])
-		p.save()
 	if int(verify or 0):
 		p.verify_bank()
-	return {k: p.get(k) for k in ("name", "party_name", "beneficiary_name", "bank_account_no", "ifsc", "bank_verified", "bank_verified_by", "bank_verified_on", "msme_registered", "msme_category", "udyam_no", "credit_days", "bank_proof")}
+	d = {k: p.get(k) for k in ("name", "party_name", "beneficiary_name", "bank_account_no", "ifsc", "bank_verified", "bank_verified_by", "bank_verified_on",
+		"bank_changed_on", "msme_registered", "msme_category", "udyam_no", "credit_days", "erp_status")}
+	d["parties_as_of"] = frappe.db.get_value("KPO Client", p.client, "parties_as_of")
+	d["erp_system"] = frappe.db.get_value("KPO Client", p.client, "erp_system")
+	return d
 
 
 def _batch_payload(b):

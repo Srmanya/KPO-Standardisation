@@ -53,6 +53,9 @@
   "setup_completed_on",
   "email_alias",
   "ap_as_of",
+  "parties_as_of",
+  "po_as_of",
+  "snapshot_max_days",
   "ap_file",
   "cb6",
   "modules"
@@ -339,6 +342,25 @@
    "fieldtype": "Date",
    "label": "Open payables as of",
    "read_only": 1
+  },
+  {
+   "fieldname": "parties_as_of",
+   "fieldtype": "Date",
+   "label": "Supplier and customer list as of",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_as_of",
+   "fieldtype": "Date",
+   "label": "PO and GRN register as of",
+   "read_only": 1
+  },
+  {
+   "fieldname": "snapshot_max_days",
+   "fieldtype": "Int",
+   "label": "Open payables valid for (days)",
+   "default": "2",
+   "description": "A payment batch needs open payables loaded from the ERP within this many days."
   },
   {
    "fieldname": "ap_file",

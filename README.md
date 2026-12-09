@@ -20,11 +20,25 @@ A Frappe app that standardises KPO delivery across clients, whatever accounting 
 
 Each person can click their name in the sidebar to see what their role does. Testers: Clients → Load demo data creates `ja1@`, `ja2@`, `po1@`, `vh@` and `admin@contetra.test` (password `Demo@12345`).
 
+## The workbench rule: the ERP is the master
+
+The Workbench controls the work; the client ERP holds the books. Anything copied from the ERP is a dated, read only snapshot that is refreshed by uploading it again:
+
+| Snapshot | Loaded in | Rule |
+|---|---|---|
+| Supplier and customer list (with bank details, MSME, credit days) | Client setup | Re upload refreshes existing parties. A bank detail change clears its verification. A party added from an invoice is marked To create in ERP and warned on until the next upload finds it |
+| PO and GRN register | Client setup | Entries warn when it is more than 7 days old |
+| Open payables | Payments | A payment batch is blocked when it is older than the client's limit (2 days by default) |
+
+Never built here: general ledger, trial balance from our own entries, invoicing, inventory, fixed assets, AR or AP as the source of truth.
+
 ## Payments (P2P back end)
+
+Shown only for clients whose ERP has no payment run of its own (Tally Prime, Other). ERPNext, Business Central, SAP, NetSuite and Zoho Books clients pay from the ERP.
 
 1. Upload the bill wise payables report from the ERP. The Payments screen shows ageing, overdue, MSME bills past their limit and advances to adjust.
 2. New payment batch: MSME bills past their limit first, then oldest due. Bills on hold are left out.
-3. Checks before review: supplier in master, bank details present, IFSC valid, bank details verified by a Project Owner (any change clears it), not over outstanding, bill not already in another batch, same amount paid recently, open advances, not in GSTR 2B, RTGS minimum, bank balance.
+3. Checks before review: open payables fresh, supplier in the ERP, bank details present, IFSC valid, bank details verified by a Project Owner (any change clears it), not over outstanding, bill not already in another batch, same amount paid recently, open advances, not in GSTR 2B, RTGS minimum, bank balance.
 4. Project Owner approves (not the preparer). The bank file is written from a Bank Payment export template; match its columns to the client's bank.
 5. Upload to the bank; the client approves in the bank portal. Record the result from the bank's status file or mark all paid. Paid bills become Payment entries for the ERP export; failed ones go back to open payables.
 

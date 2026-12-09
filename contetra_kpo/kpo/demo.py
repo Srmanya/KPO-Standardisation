@@ -466,6 +466,7 @@ def _payables(code):
 	from contetra_kpo.kpo import payments, vendor_reco
 
 	frappe.db.set_value("KPO Ledger", _ledger(code, "HDFC Bank Current A/c"), "bank_account_no", "000111222333")
+	frappe.db.set_value("KPO Client", code, {"parties_as_of": nowdate(), "po_as_of": nowdate()})
 	today = getdate(nowdate())
 	bank = {
 		"Shree Ganesh Packaging": ("SHREE GANESH PACKAGING", "000900100201", "DEMO0000101", "Micro", 1),
