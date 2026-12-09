@@ -2,24 +2,24 @@
 
 /* Contetra App theme tokens (contetra.com) */
 :root, [data-theme="light"] {
-	--brand-blue: #23195b; --brand-blue-dark: #170f42; --brand-green: #42b28b;
+	--brand-blue: #140d59; --brand-blue-dark: #0c0740; --brand-green: #13ca9a;
 	--background: #ffffff; --foreground: #191333; --card: #ffffff;
-	--muted: #f7f8fa; --muted-foreground: #475569; --heading: #23195b;
-	--primary: #23195b; --primary-hover: #170f42; --primary-foreground: #ffffff;
-	--secondary: #42b28b; --secondary-foreground: #191333;
-	--accent: #e7f5ef; --accent-foreground: #175c45;
-	--blue-tint: #edebf6; --blue-tint-foreground: #23195b;
+	--muted: #f7f8fa; --muted-foreground: #475569; --heading: #140d59;
+	--primary: #140d59; --primary-hover: #0c0740; --primary-foreground: #ffffff;
+	--secondary: #13ca9a; --secondary-foreground: #191333;
+	--accent: #e2f8f1; --accent-foreground: #0a6a51;
+	--blue-tint: #edebf6; --blue-tint-foreground: #140d59;
 	--teal: #1f6f72; --teal-tint: #e6f2f2; --amber: #8a5a12; --amber-tint: #faf1df;
 	--destructive: #c10007; --destructive-tint: #fdecec; --destructive-foreground: #ffffff;
-	--border: #e5e3ee; --input: #8f8aa8; --ring: #42b28b;
-	--chart-1: #23195b; --chart-2: #42b28b; --chart-3: #1f6f72; --chart-4: #8a5a12; --chart-5: #94a3b8;
+	--border: #e5e3ee; --input: #8f8aa8; --ring: #13ca9a;
+	--chart-1: #140d59; --chart-2: #13ca9a; --chart-3: #1f6f72; --chart-4: #8a5a12; --chart-5: #94a3b8;
 	--font-display: Sora, "Segoe UI", system-ui, sans-serif;
 	--font-sans: -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
 	--radius-sm: 6px; --radius-md: 9.6px; --radius-lg: 12.8px; --radius-xl: 22.4px; --radius-2xl: 24px; --radius-full: 9999px;
 	--shadow-xs: 0 1px 3px 0 rgba(0,0,0,.1), 0 1px 2px -1px rgba(0,0,0,.1);
 	--shadow-md: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1);
 	--shadow-soft: 0 0 10px 0 rgba(118,118,118,.15);
-	--shadow-glow-blue: 0 0 16px -5px rgba(35,25,91,.4);
+	--shadow-glow-blue: 0 0 16px -5px rgba(20,13,89,.4);
 
 	/* workbench additions */
 	--subtle: #5d5978;
@@ -34,7 +34,7 @@
 	--background: #0f0b2e; --foreground: #f1effa; --card: #17123d;
 	--muted: #1e1950; --muted-foreground: #a9a6c4; --heading: #f1effa;
 	--primary: #6d5fd6; --primary-hover: #5a4bc9; --secondary-foreground: #0f0b2e;
-	--accent: #123b31; --accent-foreground: #8fd9bf;
+	--accent: #0b3a2e; --accent-foreground: #7ee6c6;
 	--blue-tint: #241d5c; --blue-tint-foreground: #c9c2ff;
 	--teal: #7fd0d2; --teal-tint: #10373a; --amber: #f0c57a; --amber-tint: #3a2a0e;
 	--destructive: #ff8a8a; --destructive-tint: #3d1418; --destructive-foreground: #0f0b2e;
@@ -114,7 +114,7 @@ kbd { font-family: var(--mono); font-size: 10.5px; line-height: 16px; padding: 0
 
 /* inputs */
 .input, .select { height: 40px; border: 1px solid var(--input); border-radius: var(--radius-md); padding: 0 12px; background: var(--card); width: 100%; outline: none; font-size: 14px; transition: border-color .12s, box-shadow .12s; }
-.input:focus, .select:focus { border-color: var(--ring); box-shadow: 0 0 0 3px rgba(66,178,139,.22); }
+.input:focus, .select:focus { border-color: var(--ring); box-shadow: 0 0 0 3px rgba(19,202,154,.22); }
 .input.err { border-color: var(--destructive); background: var(--destructive-tint); }
 .input.num { text-align: right; font-variant-numeric: tabular-nums; }
 .input[readonly], .select:disabled { background: var(--muted); color: var(--muted-foreground); border-color: var(--border); }
