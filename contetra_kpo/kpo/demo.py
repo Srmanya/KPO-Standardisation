@@ -68,6 +68,9 @@ LEDGERS = [
 	("HDFC Bank Current A/c", "1101", "Bank"),
 	("Sundry Creditors", "2001", "Party"),
 	("Sundry Debtors", "1201", "Party"),
+	("Capital Account", "3001", "Equity"),
+	("Loan from Director", "2401", "Liability"),
+	("Provision for Expenses", "2330", "Liability"),
 ]
 
 # name, type, state, pan, default ledger, tds, msme
@@ -197,6 +200,7 @@ def _client(c):
 		head, _t, _c = coa.classify(l.ledger_name)
 		if head:
 			frappe.db.set_value("KPO Ledger", l.name, {"reporting_head": head, "mapping_source": "Rule"})
+	coa.apply_restricted(code)
 	if not frappe.db.exists("KPO Dimension", {"client": code}):
 		if code == "ACME":
 			frappe.get_doc({"doctype": "KPO Dimension", "client": code, "dimension_name": "Cost Centre", "required_for": "Expense ledgers",

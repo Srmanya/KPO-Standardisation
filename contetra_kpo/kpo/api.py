@@ -346,10 +346,14 @@ def search_ledger(client, txt="", ledger_type=None):
 	or_filters = None
 	if txt:
 		or_filters = [["ledger_name", "like", f"%{txt}%"], ["ledger_code", "like", f"%{txt}%"], ["ledger_group", "like", f"%{txt}%"]]
-	return frappe.get_list(
+	rows = frappe.get_list(
 		"KPO Ledger", filters=filters, or_filters=or_filters,
-		fields=["name", "ledger_name", "ledger_code", "ledger_type"], order_by="ledger_name", limit=25,
+		fields=["name", "ledger_name", "ledger_code", "ledger_type", "restricted"], order_by="ledger_name", limit=25,
 	)
+	for r in rows:
+		if r.restricted:
+			r.ledger_type = f"{r.ledger_type or ''} · restricted".strip(" ·")
+	return rows
 
 
 @frappe.whitelist()
@@ -653,7 +657,7 @@ def _assert_lead(client):
 def setup_get(client):
 	c = frappe.get_doc("KPO Client", client)
 	c.check_permission("read")
-	led = frappe.get_all("KPO Ledger", filters={"client": client}, fields=["name", "ledger_name", "ledger_code", "ledger_group", "ledger_type", "reporting_head", "mapping_source", "is_active"], order_by="ledger_name", limit=0)
+	led = frappe.get_all("KPO Ledger", filters={"client": client}, fields=["name", "ledger_name", "ledger_code", "ledger_group", "ledger_type", "reporting_head", "mapping_source", "is_active", "restricted", "restricted_reason"], order_by="ledger_name", limit=0)
 	controls = {}
 	for f in ("input_cgst_ledger", "input_sgst_ledger", "input_igst_ledger", "output_cgst_ledger", "output_sgst_ledger", "output_igst_ledger", "tds_payable_ledger", "round_off_ledger", "employee_payable_ledger"):
 		v = c.get(f)
@@ -714,9 +718,12 @@ def coa_save(client, rows):
 
 
 @frappe.whitelist()
-def ledger_update(client, name, reporting_head=None, ledger_type=None, is_active=None):
+def ledger_update(client, name, reporting_head=None, ledger_type=None, is_active=None, restricted=None, restricted_reason=None):
 	_assert_lead(client)
 	vals = {}
+	if restricted is not None:
+		vals["restricted"] = cint(restricted)
+		vals["restricted_reason"] = (restricted_reason or ("Set by " if cint(restricted) else "Cleared by ") + frappe.session.user)[:140]
 	if reporting_head is not None:
 		vals.update({"reporting_head": reporting_head or None, "mapping_source": "Manual"})
 		if not ledger_type and reporting_head:

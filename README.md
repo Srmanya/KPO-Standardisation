@@ -104,6 +104,9 @@ Errors block submission; warnings need a look. On every entry:
 - Dimensions: value valid, mandatory dimension filled
 - **PO, GRN and invoice match** (when the client has POs): PO exists and belongs to the supplier, line matched by item or description, invoiced quantity within received (GRN) quantity, rate within tolerance of PO rate, PO value not exceeded. Approved quantities are recorded so the next invoice is checked against what remains.
 
+- **Restricted ledgers:** capital, loans, provisions, related party, intercompany, suspense and write off ledgers are flagged at chart setup (by head and name; the project lead can change any flag, and a hand set flag survives re upload). Only a Project Owner can post to them; a maker's entry gets an error that a Project Owner overrides with the reason.
+- **No control accounts in manual journals:** creditors, debtors, bank, GST and TDS ledgers move only through invoices, notes, payments and reconciliations. A genuine adjustment (set off, write off, reclass) needs a Project Owner's override with the reason.
+
 A Project Owner can override an Error with a note; the override stays in the audit trail.
 
 ## How PO and GRN matching works

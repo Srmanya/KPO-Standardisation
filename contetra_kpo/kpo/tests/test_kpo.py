@@ -489,3 +489,48 @@ class TestSnapshots(FrappeTestCase):
 
 		self.assertIn("Payments", client_modules("ACME"))  # Tally
 		self.assertNotIn("Payments", client_modules("BLUE"))  # Zoho Books
+
+
+class TestLedgerControls(FrappeTestCase):
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def _led(self, name):
+		return frappe.db.get_value("KPO Ledger", {"client": "ACME", "ledger_name": name})
+
+	def _jv(self, user, dr, cr, source="Upload"):
+		as_user(user)
+		return frappe.get_doc({"doctype": "KPO Packet", "client": "ACME", "packet_type": "Journal", "source": source, "document_no": "JV-T1",
+			"document_date": frappe.utils.nowdate(), "narration": "test",
+			"lines": [{"ledger": dr, "debit": 1000, "dims": DIMS}, {"ledger": cr, "credit": 1000, "dims": DIMS}]}).insert()
+
+	def test_default_restriction(self):
+		self.assertTrue(frappe.db.get_value("KPO Ledger", self._led("Capital Account"), "restricted"))
+		self.assertTrue(frappe.db.get_value("KPO Ledger", self._led("Loan from Director"), "restricted"))
+		self.assertTrue(frappe.db.get_value("KPO Ledger", self._led("Provision for Expenses"), "restricted"))
+		self.assertFalse(frappe.db.get_value("KPO Ledger", self._led("Rent"), "restricted"))
+
+	def test_restricted_needs_project_owner(self):
+		jv = self._jv("ja1@contetra.test", self._led("Rent"), self._led("Provision for Expenses"))
+		self.assertIn("RESTRICTED_LEDGER", {c.check_code for c in jv.checks if c.severity == "Error"})
+		jv2 = self._jv("po1@contetra.test", self._led("Rent"), self._led("Provision for Expenses"))
+		self.assertIn("RESTRICTED_LEDGER", {c.check_code for c in jv2.checks if c.severity == "Info"})
+		self.assertNotIn("RESTRICTED_LEDGER", {c.check_code for c in jv2.checks if c.severity == "Error"})
+
+	def test_manual_override_kept_on_reupload(self):
+		from contetra_kpo.kpo import api, coa
+
+		api.ledger_update("ACME", self._led("Capital Account"), restricted=0)
+		coa.apply_restricted("ACME")
+		self.assertFalse(frappe.db.get_value("KPO Ledger", self._led("Capital Account"), "restricted"))
+
+	def test_control_account_in_journal(self):
+		jv = self._jv("ja1@contetra.test", self._led("Rent"), self._led("Sundry Creditors"))
+		self.assertIn("CONTROL_IN_JV", {c.check_code for c in jv.checks if c.severity == "Error"})
+		jv = self._jv("ja1@contetra.test", self._led("Bank Charges"), self._led("HDFC Bank Current A/c"))
+		self.assertIn("CONTROL_IN_JV", {c.check_code for c in jv.checks})
+		jv = self._jv("ja1@contetra.test", self._led("Bank Charges"), self._led("HDFC Bank Current A/c"), source="Bank Reconciliation")
+		self.assertNotIn("CONTROL_IN_JV", {c.check_code for c in jv.checks})
+		jv = self._jv("ja1@contetra.test", self._led("Travel and Conveyance"), self._led("Rent"))
+		self.assertNotIn("CONTROL_IN_JV", {c.check_code for c in jv.checks})

@@ -66,12 +66,14 @@
 					<div class="card-h"><h3>Saved chart</h3><div class="grow"></div><div class="seg"><button :class="{ on: flt === 'all' }" @click="flt = 'all'">All</button><button :class="{ on: flt === 'todo' }" @click="flt = 'todo'">Unmapped</button></div></div>
 					<div style="max-height:520px;overflow:auto">
 						<table class="tbl dense">
-							<thead><tr><th>Ledger</th><th>Type</th><th style="width:280px">Reporting head</th><th>Source</th></tr></thead>
+							<thead><tr><th>Ledger</th><th>Type</th><th style="width:280px">Reporting head</th><th>Source</th><th title="Only a Project Owner can post; a maker's entry needs an override with a reason">Restricted</th></tr></thead>
 							<tbody><tr v-for="l in S.ledgers.filter((x) => flt !== 'todo' || !x.reporting_head)" :key="l.name">
 								<td class="cellmain">{{ l.ledger_name }}<div class="cellsub" v-if="l.ledger_group">{{ l.ledger_group }}</div></td>
 								<td class="t2">{{ l.ledger_type }}</td>
 								<td><select class="select" :value="l.reporting_head" :disabled="!S.can_edit" @change="(e) => setHead(l, e.target.value)" :class="{ err: !l.reporting_head }"><option :value="''">Pick a head</option><option v-for="h in S.heads" :key="h">{{ h }}</option></select></td>
 								<td><span class="pill plain" :class="l.mapping_source === 'AI' ? 'amber' : l.mapping_source === 'Manual' ? 'navy' : 'green'">{{ l.mapping_source || "Rule" }}</span></td>
+								<td :title="l.restricted_reason || ''"><label class="check"><input type="checkbox" :checked="!!l.restricted" :disabled="!S.can_edit" @change="(e) => setRestricted(l, e.target.checked)" />
+									<span class="t2" style="font-size:12px">{{ l.restricted ? (l.restricted_reason || "").replace("Auto: ", "") : "" }}</span></label></td>
 							</tr></tbody>
 						</table>
 					</div>
@@ -202,6 +204,10 @@ async function saveCoa() {
 	} catch (e) { toast(e.message, "err", 8000); } finally { busy.value = false; }
 }
 async function setHead(l, head) { try { await call("ledger_update", { client: c.name, name: l.name, reporting_head: head }); l.reporting_head = head; l.mapping_source = "Manual"; S.value.unmapped = S.value.ledgers.filter((x) => !x.reporting_head).length; } catch (e) { toast(e.message, "err"); } }
+async function setRestricted(l, on) {
+	try { await call("ledger_update", { client: c.name, name: l.name, restricted: on ? 1 : 0 }); l.restricted = on ? 1 : 0; l.restricted_reason = on ? "set by hand" : null; toast(on ? `${l.ledger_name} restricted` : `${l.ledger_name} no longer restricted`); }
+	catch (e) { toast(e.message, "err"); }
+}
 async function saveControls() { try { hydrate(await call("setup_update", { client: c.name, data: { ...ctl } })); toast("Control ledgers saved"); step.value = "dims"; } catch (e) { toast(e.message, "err", 7000); } }
 async function saveDims() {
 	try { hydrate(await call("dims_save", { client: c.name, dims: dims.value.filter((d) => d.dimension_name).map((d) => ({ ...d, values: d.values.map((v) => v.trim()).filter(Boolean) })) })); toast("Dimensions saved"); }

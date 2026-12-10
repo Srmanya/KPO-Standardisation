@@ -64,6 +64,26 @@ def _required(dim, ledger_type, statement):
 	return False
 
 
+SENIOR_ROLES = {"Project Owner", "Vertical Head", "System Manager"}
+SYSTEM_JOURNAL_SOURCES = {"Bank Reconciliation", "Payment Batch"}
+GST_CONTROL_FIELDS = ("input_cgst_ledger", "input_sgst_ledger", "input_igst_ledger", "output_cgst_ledger", "output_sgst_ledger", "output_igst_ledger")
+CONTROL_HEADS = {"Trade payables": "creditors", "Trade receivables": "debtors", "Cash and bank": "bank"}
+
+
+def control_ledgers(client):
+	"""Ledger name -> what kind of control account it is."""
+	out = {}
+	for l in frappe.get_all("KPO Ledger", filters={"client": client.name}, fields=["name", "ledger_name", "ledger_type", "reporting_head"]):
+		kind = CONTROL_HEADS.get(l.reporting_head) or {"Party": "party", "Bank": "bank"}.get(l.ledger_type)
+		if kind:
+			out[l.name] = f"{l.ledger_name} ({kind})"
+	for f in GST_CONTROL_FIELDS + ("tds_payable_ledger",):
+		v = client.get(f)
+		if v:
+			out[v] = f"{frappe.db.get_value('KPO Ledger', v, 'ledger_name')} ({'TDS' if f.startswith('tds') else 'GST'})"
+	return out
+
+
 def run(doc, client, party, checks, tol):
 	items = doc.get("items") or []
 	lines = doc.get("lines") or []
@@ -105,15 +125,41 @@ def run(doc, client, party, checks, tol):
 	if party and party.pan and doc.party_gstin and gst.pan_from_gstin(doc.party_gstin) != party.pan:
 		checks.error("PAN_GSTIN", f"PAN in GSTIN ({gst.pan_from_gstin(doc.party_gstin)}) differs from party PAN ({party.pan}).")
 
+	# 3b. restricted ledgers carry judgement: a Project Owner posts, or overrides with a reason
+	used = {}
+	for r in list(doc.get("items") or []) + list(doc.get("lines") or []):
+		if r.ledger:
+			used.setdefault(r.ledger, 0)
+			used[r.ledger] += 1
+	if used:
+		restricted = {x.name: x for x in frappe.get_all("KPO Ledger", filters={"name": ["in", list(used)], "restricted": 1}, fields=["name", "ledger_name", "restricted_reason"])}
+		if restricted:
+			# whoever prepared it: the maker once submitted, else the creator, else the person editing (inbox drafts)
+			maker = doc.get("maker") or (doc.owner if doc.owner not in (None, "Administrator", "Guest") else frappe.session.user)
+			senior = bool(set(frappe.get_roles(maker)) & SENIOR_ROLES)
+			for led in restricted.values():
+				why = (led.restricted_reason or "").replace("Auto: ", "")
+				if senior:
+					checks.info("RESTRICTED_LEDGER", f"{led.ledger_name} is a restricted ledger ({why}). Posted by a Project Owner.")
+				else:
+					checks.error("RESTRICTED_LEDGER", f"{led.ledger_name} is a restricted ledger ({why}). Only a Project Owner can post to it. Ask your Project Owner to post it, or to override with the reason.")
+
 	# 4. dates in order
 	if doc.document_date and doc.posting_date and getdate(doc.document_date) > getdate(doc.posting_date):
 		checks.error("DATE_ORDER", "Document date is after the posting date.")
 
-	# 5. journals: no GST through a manual journal, no one sided lines
-	if doc.packet_type in ("Payroll JV", "Journal", "Payment"):
-		gst_ledgers = {client.get(f) for f in ("input_cgst_ledger", "input_sgst_ledger", "input_igst_ledger", "output_cgst_ledger", "output_sgst_ledger", "output_igst_ledger") if client.get(f)}
+	# 5. journals: control accounts move only through their own modules
+	if doc.packet_type == "Journal" and doc.source not in SYSTEM_JOURNAL_SOURCES:
+		ctl = control_ledgers(client)
+		hit = [l for l in lines if l.ledger in ctl]
+		if hit:
+			names = ", ".join(sorted({ctl[l.ledger] for l in hit}))
+			checks.error("CONTROL_IN_JV", f"Manual journal posts to control account(s) {names}. Suppliers, customers, bank and GST move through invoices, notes, payments and reconciliations. If this is a genuine adjustment (set off, write off, reclass), a Project Owner overrides with the reason and the supporting document.")
+	if doc.packet_type == "Payroll JV":
+		gst_ledgers = {client.get(f) for f in GST_CONTROL_FIELDS if client.get(f)}
 		if any(l.ledger in gst_ledgers for l in lines):
-			checks.warn("GST_IN_JV", "GST ledger used in a manual journal. GST should come through an invoice or note.")
+			checks.warn("GST_IN_JV", "GST ledger used in a payroll journal. GST should come through an invoice or note.")
+	if doc.packet_type in ("Payroll JV", "Journal", "Payment"):
 		if len([l for l in lines if l.ledger]) < 2:
 			checks.error("JV_SIDES", "A journal needs at least one debit and one credit line.")
 

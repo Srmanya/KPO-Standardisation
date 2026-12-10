@@ -219,6 +219,44 @@ def _ai_assist(client, unmapped, head_rows):
 	return f"Claude suggested heads for {n} of {len(unmapped)} ledgers the rules could not place. Review them before saving."
 
 
+RESTRICTED_HEADS = {
+	"Equity and reserves": "capital and reserves",
+	"Borrowings": "loans and borrowings",
+	"Investments": "investments",
+	"Suspense": "suspense",
+}
+RESTRICTED_NAMES = [
+	(r"\bprovision", "provisions"),
+	(r"related party|\bdirector|\bpartner|\bproprietor|drawings", "related party"),
+	(r"inter ?-?\s?compan|\bintercompany\b|\bico\b|group compan|holding compan|subsidiar", "intercompany"),
+	(r"\bloan|\bcapital (account|a/c)", "loans and capital"),
+	(r"\bwrite ?off|\bwritten off|bad debt", "write offs"),
+]
+
+
+def default_restriction(name, head):
+	"""Ledgers that carry judgement: capital, loans, provisions, related party, intercompany, suspense, write offs."""
+	n = _norm(name)
+	for pat, why in RESTRICTED_NAMES:
+		if re.search(pat, n):
+			return why
+	return RESTRICTED_HEADS.get(head or "")
+
+
+def apply_restricted(client):
+	"""Sets the default flag on every ledger. A flag set or cleared by hand (reason not starting with Auto:) is kept."""
+	n = 0
+	for l in frappe.get_all("KPO Ledger", filters={"client": client}, fields=["name", "ledger_name", "reporting_head", "restricted", "restricted_reason"]):
+		if l.restricted_reason and not l.restricted_reason.startswith("Auto:"):
+			continue
+		why = default_restriction(l.ledger_name, l.reporting_head)
+		want = (1, f"Auto: {why}") if why else (0, None)
+		if (l.restricted, l.restricted_reason) != want:
+			frappe.db.set_value("KPO Ledger", l.name, {"restricted": want[0], "restricted_reason": want[1]}, update_modified=False)
+		n += want[0]
+	return n
+
+
 def save(client, rows):
 	"""Writes the reviewed chart. Existing ledgers are updated, new ones created."""
 	rows = json.loads(rows) if isinstance(rows, str) else rows
@@ -246,8 +284,9 @@ def save(client, rows):
 			frappe.get_doc(dict(doctype="KPO Ledger", client=client, ledger_name=name, is_active=1, **values)).insert()
 			created += 1
 	controls = pick_control_ledgers(client)
+	restricted = apply_restricted(client)
 	modules = detect_modules(client)
-	return {"created": created, "updated": updated, "controls": controls, "modules": modules}
+	return {"created": created, "updated": updated, "controls": controls, "modules": modules, "restricted": restricted}
 
 
 CONTROL_PATTERNS = {

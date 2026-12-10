@@ -17,7 +17,9 @@
   "mapping_source",
   "cb2",
   "opening_balance",
-  "bank_account_no"
+  "bank_account_no",
+  "restricted",
+  "restricted_reason"
  ],
  "fields": [
   {
@@ -101,6 +103,19 @@
    "label": "Bank account no (bank ledgers)",
    "depends_on": "eval:doc.ledger_type=='Bank'",
    "description": "Debit account used in bank payment files."
+  },
+  {
+   "fieldname": "restricted",
+   "fieldtype": "Check",
+   "label": "Restricted ledger",
+   "description": "Only a Project Owner can post to it; a maker's entry to it needs a Project Owner's override with a reason."
+  },
+  {
+   "fieldname": "restricted_reason",
+   "fieldtype": "Data",
+   "label": "Why restricted",
+   "depends_on": "restricted",
+   "description": "Starts with Auto: when set by the chart rules; a manual setting is kept on re upload."
   }
  ],
  "index_web_pages_for_search": 0,
