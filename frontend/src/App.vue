@@ -26,7 +26,7 @@
 				<div class="avatar">{{ store.boot.initials }}</div>
 				<div class="who" style="cursor:pointer" title="What my role does" @click="showRole = true"><b>{{ store.boot.full_name }}</b><small>{{ store.boot.role }} <Icon name="info" style="width:12px;height:12px;vertical-align:-2px" /></small></div>
 				<button class="btn ghost sm" style="margin-left:auto" @click="toggleTheme" :title="dark ? 'Light theme' : 'Dark theme'"><Icon :name="dark ? 'sun' : 'moon'" /></button>
-				<a href="/?cmd=web_logout" class="btn ghost sm" title="Log out"><Icon name="logout" /></a>
+				<button class="btn ghost sm" title="Log out" @click="logOut"><Icon name="logout" /></button>
 			</div>
 		</aside>
 		<div class="main">
@@ -56,6 +56,14 @@ import { onMounted, watch, ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { store, toast } from "./store";
 import { call } from "./api";
+
+// Frappe accepts logout only as a POST, never as a plain link
+async function logOut() {
+	try {
+		await call("frappe.handler.logout");
+	} catch (e) {}
+	window.location.href = "/login";
+}
 import Icon from "./components/Icon.vue";
 import Setup from "./views/Setup.vue";
 import Modal from "./components/Modal.vue";
